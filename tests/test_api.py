@@ -1,0 +1,130 @@
+"""Integration tests for FastAPI endpoints, settings persistence, and Web Share Target."""
+
+from __future__ import annotations
+
+from unittest.mock import patch
+
+import fitz
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import app
+
+
+def _make_pdf_bytes(pages: int = 1) -> bytes:
+    with fitz.open() as doc:
+        for i in range(pages):
+            page = doc.new_page(width=595, height=842)
+            page.draw_rect(fitz.Rect(40, 40, 260, 360), color=(0, 0, 0), fill=(0, 0, 0))
+            page.insert_text((60, 80), f"Label {i + 1}")
+        return doc.tobytes()
+
+
+@pytest.fixture()
+def isolated_env(tmp_path, monkeypatch):
+    cfg_path = tmp_path / "config.json"
+    jobs_dir = tmp_path / "jobs"
+    monkeypatch.setenv("LABELPRINT_CONFIG_PATH", str(cfg_path))
+    monkeypatch.setenv("LABELPRINT_JOBS_DIR", str(jobs_dir))
+    return tmp_path
+
+
+def test_health_and_manifest(isolated_env):
+    client = TestClient(app)
+    res = client.get("/api/health")
+    assert res.status_code == 200
+    assert res.json()["status"] == "ok"
+    assert res.json()["version"] == "1.0.0"
+
+    res_manifest = client.get("/manifest.json")
+    assert res_manifest.status_code == 200
+    assert res_manifest.json()["share_target"]["action"] == "/share-target"
+
+
+def test_settings_persistence_and_profiles(isolated_env):
+    client = TestClient(app)
+
+    res = client.get("/api/settings")
+    assert res.status_code == 200
+    data = res.json()
+    data["zebra_ip"] = "10.0.0.42"
+    data["dpi"] = 300
+
+    res_put = client.put("/api/settings", json=data)
+    assert res_put.status_code == 200
+    assert res_put.json()["zebra_ip"] == "10.0.0.42"
+    assert res_put.json()["dpi"] == 300
+
+    res_prof = client.post(
+        "/api/settings/profiles",
+        json={"name": "Vinted", "x": 0.0, "y": 0.0, "width": 0.5, "height": 0.5, "rotation": 90},
+    )
+    assert res_prof.status_code == 200
+    profiles = res_prof.json()["custom_profiles"]
+    assert len(profiles) == 1
+    assert profiles[0]["name"] == "Vinted"
+
+    res_del = client.delete(f"/api/settings/profiles/{profiles[0]['id']}")
+    assert res_del.status_code == 200
+    assert res_del.json()["custom_profiles"] == []
+
+
+def test_upload_preview_download_and_print_flow(isolated_env):
+    client = TestClient(app)
+    pdf_bytes = _make_pdf_bytes(pages=2)
+
+    res_up = client.post(
+        "/api/upload",
+        files=[("files", ("mondial_relay.pdf", pdf_bytes, "application/pdf"))],
+    )
+    assert res_up.status_code == 200
+    job = res_up.json()
+    assert len(job["pages"]) == 2
+    job_id = job["job_id"]
+
+    res_auto = client.get(f"/api/jobs/{job_id}/pages/0/auto-crop")
+    assert res_auto.status_code == 200
+    crop = res_auto.json()
+    assert 0 < crop["width"] < 1
+
+    res_prev = client.post(
+        "/api/preview",
+        json={"job_id": job_id, "page_uid": 0, "crop": crop, "rotation": 0},
+    )
+    assert res_prev.status_code == 200
+    assert res_prev.content.startswith(b"\x89PNG")
+
+    res_dl = client.post(
+        "/api/download-pdf",
+        json={"job_id": job_id, "page_uid": 0, "crop": crop, "rotation": 0},
+    )
+    assert res_dl.status_code == 200
+    assert res_dl.content.startswith(b"%PDF")
+
+    with patch("app.main.send_zpl_tcp") as mock_send:
+        res_print = client.post(
+            "/api/print",
+            json={"job_id": job_id, "page_uid": 0, "crop": crop, "copies": 2},
+        )
+        assert res_print.status_code == 200
+        assert res_print.json()["status"] == "ok"
+        mock_send.assert_called_once()
+
+
+def test_share_target_redirects_with_job(isolated_env):
+    client = TestClient(app)
+    pdf_bytes = _make_pdf_bytes(pages=1)
+
+    res = client.post(
+        "/share-target",
+        files=[("files", ("vinted.pdf", pdf_bytes, "application/pdf"))],
+        follow_redirects=False,
+    )
+    assert res.status_code == 303
+    location = res.headers["location"]
+    assert location.startswith("/?shared=")
+    job_id = location.split("shared=")[1]
+
+    res_job = client.get(f"/api/jobs/{job_id}")
+    assert res_job.status_code == 200
+    assert len(res_job.json()["pages"]) == 1

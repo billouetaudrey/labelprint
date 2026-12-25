@@ -1,0 +1,20 @@
+services:
+  labelprint:
+    build: .
+    container_name: labelprint
+    restart: unless-stopped
+    ports:
+      - "8080:8000"
+    environment:
+      - ZEBRA_IP=192.168.1.100
+      - ZEBRA_PORT=9100
+      - ZEBRA_DPI=203
+      - PRINT_METHOD=zpl
+      - CUPS_PRINTER=Zebra_LP2844
+      - DEFAULT_THRESHOLD=150
+      # Décommentez si vous utilisez un serveur CUPS sur l'hôte :
+      # - CUPS_SERVER=/var/run/cups/cups.sock
+    volumes:
+      - ./data:/data
+      # Décommentez pour imprimer en USB via le démon CUPS du serveur hôte :
+      # - /var/run/cups/cups.sock:/var/run/cups/cups.sock
