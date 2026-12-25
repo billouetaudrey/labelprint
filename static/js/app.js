@@ -97,6 +97,8 @@
   const testPrinterBtn = document.getElementById("testPrinterBtn");
   const testResult = document.getElementById("testResult");
   const profilesList = document.getElementById("profilesList");
+  const checkUpdateBtn = document.getElementById("checkUpdateBtn");
+  const updateStatusBox = document.getElementById("updateStatusBox");
 
   function showToast(message, type = "ok", duration = 4000) {
     const el = document.createElement("div");
@@ -711,6 +713,79 @@
     }
   });
 
+  function setUpdateBadge(available) {
+    document.querySelectorAll(".update-dot").forEach((dot) => {
+      dot.classList.toggle("hidden", !available);
+    });
+  }
+
+  function renderUpdateStatus(data) {
+    updateStatusBox.classList.remove("hidden", "ok", "err");
+    if (data.error) {
+      updateStatusBox.classList.add("err");
+      updateStatusBox.textContent = data.error;
+      return;
+    }
+
+    setUpdateBadge(Boolean(data.update_available));
+
+    if (data.update_available) {
+      updateStatusBox.classList.add("ok");
+      updateStatusBox.innerHTML = "";
+      const msg = document.createElement("div");
+      msg.innerHTML = `Nouvelle version disponible : <strong>v${data.latest_version}</strong> — `;
+      const link = document.createElement("a");
+      link.href = data.release_url || "#";
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.className = "update-link";
+      link.textContent = "Voir sur GitHub";
+      msg.appendChild(link);
+      updateStatusBox.appendChild(msg);
+
+      if (data.changelog) {
+        const cl = document.createElement("div");
+        cl.className = "update-changelog";
+        cl.textContent = data.changelog;
+        updateStatusBox.appendChild(cl);
+      }
+    } else {
+      updateStatusBox.classList.add("ok");
+      updateStatusBox.textContent = `Vous êtes à jour (v${data.current_version}).`;
+    }
+  }
+
+  async function checkUpdates(force = false, silent = false) {
+    if (!silent) {
+      checkUpdateBtn.disabled = true;
+      checkUpdateBtn.textContent = "Vérification…";
+      updateStatusBox.classList.remove("hidden", "ok", "err");
+      updateStatusBox.textContent = "Interrogation de GitHub…";
+    }
+    try {
+      const res = await fetch(`/api/check-update?force=${force ? "true" : "false"}`);
+      if (!res.ok) throw new Error("Erreur lors de la vérification.");
+      const data = await res.json();
+      setUpdateBadge(Boolean(data.update_available));
+      if (!silent) {
+        renderUpdateStatus(data);
+      }
+    } catch (err) {
+      if (!silent) {
+        updateStatusBox.classList.remove("hidden", "ok");
+        updateStatusBox.classList.add("err");
+        updateStatusBox.textContent = err.message;
+      }
+    } finally {
+      if (!silent) {
+        checkUpdateBtn.disabled = false;
+        checkUpdateBtn.textContent = "Vérifier les mises à jour";
+      }
+    }
+  }
+
+  checkUpdateBtn.addEventListener("click", () => checkUpdates(true, false));
+
   testPrinterBtn.addEventListener("click", async () => {
     testResult.classList.remove("hidden", "ok", "err");
     testResult.textContent = "Test en cours…";
@@ -779,6 +854,7 @@
   async function init() {
     syncSettingsUI();
     showStep(0);
+    checkUpdates(false, true);
     const params = new URLSearchParams(window.location.search);
     const sharedJobId = window.__SHARED_JOB_ID__ || params.get("shared_id") || params.get("shared");
     const shareError = window.__SHARE_ERROR__ || params.get("share_error");

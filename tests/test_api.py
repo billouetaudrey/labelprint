@@ -50,7 +50,7 @@ def test_health_and_manifest(isolated_env):
     res = client.get("/api/health")
     assert res.status_code == 200
     assert res.json()["status"] == "ok"
-    assert res.json()["version"] == "1.7.0"
+    assert res.json()["version"] == "1.8.0"
 
     res_manifest = client.get("/manifest.json")
     assert res_manifest.status_code == 200
@@ -249,3 +249,34 @@ def test_discover_printers_endpoint(auth_client):
         res = client.get("/api/printers/discover")
         assert res.status_code == 200
         assert res.json()["printers"][0]["ip"] == "192.168.1.50"
+
+
+def test_check_update_endpoint_and_cache(isolated_env, auth_client):
+    # Unauthenticated request is rejected
+    anon = TestClient(app)
+    assert anon.get("/api/check-update").status_code == 401
+
+    from app import updater
+    updater._update_cache["data"] = None
+    updater._update_cache["timestamp"] = 0.0
+
+    fake_remote = {
+        "latest_version": "9.9.9",
+        "release_url": "https://github.com/billouetaudrey/labelprint/releases/tag/v9.9.9",
+        "changelog": "- Nouveautés de test",
+        "error": None,
+    }
+    with patch("app.updater._fetch_remote_version_info", return_value=fake_remote) as fetch_mock:
+        res1 = auth_client.get("/api/check-update")
+        assert res1.status_code == 200
+        body1 = res1.json()
+        assert body1["update_available"] is True
+        assert body1["latest_version"] == "9.9.9"
+        assert body1["cached"] is False
+        assert fetch_mock.call_count == 1
+
+        # Second call within 1h uses server-side cache
+        res2 = auth_client.get("/api/check-update")
+        assert res2.status_code == 200
+        assert res2.json()["cached"] is True
+        assert fetch_mock.call_count == 1

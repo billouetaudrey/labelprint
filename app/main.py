@@ -55,6 +55,7 @@ from app.printer import (
     test_cups_printer,
     test_tcp_connection,
 )
+from app.updater import check_for_updates
 
 APP_DIR = Path(__file__).resolve().parent
 BASE_DIR = APP_DIR.parent
@@ -538,6 +539,12 @@ async def delete_profile(profile_id: str):
 async def discover_printers_endpoint():
     """Scan local network (TCP 9100 + ZPL ~HI) and CUPS for available printers."""
     return await asyncio.to_thread(discover_printers)
+
+
+@app.get("/api/check-update")
+async def check_update_endpoint(force: bool = False):
+    """Check GitHub for a newer LabelPrint version (cached 1h)."""
+    return await asyncio.to_thread(check_for_updates, force)
 
 
 @app.post("/api/settings/test-printer")

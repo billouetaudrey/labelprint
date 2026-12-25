@@ -2,6 +2,14 @@
 
 Toutes les modifications notables de **LabelPrint** sont documentées dans ce fichier.
 
+## [1.8.0] - 2026-12-25
+
+### Ajouté
+- **Vérificateur de mises à jour GitHub (`app/updater.py`)** :
+  - Détection automatique du dépôt GitHub via `GITHUB_REPO` ou `git remote get-url origin`, avec support optionnel de `GITHUB_TOKEN` pour les dépôts privés.
+  - Endpoint authentifié `GET /api/check-update` interrogeant `/releases/latest` (avec repli sur `VERSION` + `CHANGELOG.md` sur `main`), mis en cache **1 heure** côté serveur et tolérant aux erreurs réseau/rate-limit.
+  - Section **« Mise à jour »** dans la modale des paramètres (version actuelle, bouton « Vérifier les mises à jour », lien vers GitHub et notes de version) + pastille de notification discrète sur l'icône ⚙️ lorsqu'une mise à jour est disponible.
+
 ## [1.7.0] - 2026-12-25
 
 ### Amélioré
