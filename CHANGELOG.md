@@ -2,6 +2,18 @@
 
 Toutes les modifications notables de **LabelPrint** sont documentées dans ce fichier.
 
+## [1.5.0] - 2026-12-25
+
+### Ajouté
+- **Authentification par cookie de session signé** (`app/auth.py`) :
+  - Variables d'environnement `AUTH_ENABLED` (défaut `true`), `AUTH_USERNAME`, `AUTH_PASSWORD` et `SESSION_SECRET` (générée et persistée dans `/data/.session_secret` si absente).
+  - Cookie `HttpOnly`, `SameSite=Lax`, `Secure` automatique sous HTTPS (`X-Forwarded-Proto`), valable **30 jours** pour une utilisation fluide sur mobile/PWA.
+  - Routes `GET /login`, `POST /login` (vérification en temps constant via `secrets.compare_digest`) et `POST /logout`.
+  - Protection de l'interface `/` et de toutes les routes `/api/*` (hors `/api/health`, `/manifest.json`, `/sw.js` et `/static/*`).
+  - Prise en charge fluide de `/share-target` : si l'utilisateur n'est pas encore connecté, le PDF partagé est mis en file d'attente puis restauré automatiquement après connexion via `/login?next=/?shared=...`.
+  - Page `/login` mobile-first (thème sombre) et bouton **« Déconnexion »** discret dans la modale des paramètres.
+  - Fichier `.env.example` et variables ajoutées dans `docker-compose.yml`.
+
 ## [1.4.0] - 2026-12-25
 
 ### Modifié

@@ -7,6 +7,10 @@ services:
     # que le bouton "Rechercher des imprimantes" scanne directement votre réseau local (LAN) :
     network_mode: host
     environment:
+      - AUTH_ENABLED=${AUTH_ENABLED:-true}
+      - AUTH_USERNAME=${AUTH_USERNAME:-admin}
+      - AUTH_PASSWORD=${AUTH_PASSWORD:-}
+      - SESSION_SECRET=${SESSION_SECRET:-}
       - ZEBRA_IP=192.168.1.100
       - ZEBRA_PORT=9100
       - ZEBRA_DPI=203

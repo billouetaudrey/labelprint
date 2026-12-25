@@ -9,6 +9,7 @@ import shutil
 import time
 from pathlib import Path
 from typing import Literal
+from urllib.parse import quote
 from uuid import uuid4
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
@@ -17,6 +18,17 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 
+from app.auth import (
+    SESSION_COOKIE_NAME,
+    SESSION_MAX_AGE,
+    create_session_token,
+    get_auth_credentials,
+    get_authenticated_user,
+    is_auth_enabled,
+    is_https_request,
+    sanitize_next_url,
+    verify_credentials,
+)
 from app.config import (
     APP_VERSION,
     AppSettings,
@@ -111,6 +123,29 @@ app = FastAPI(title="LabelPrint", version=APP_VERSION)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
+PUBLIC_EXACT_PATHS = {"/login", "/logout", "/manifest.json", "/sw.js", "/api/health", "/share-target"}
+
+
+@app.middleware("http")
+async def auth_middleware(request: Request, call_next):
+    """Enforce signed session cookie on UI and API routes when AUTH_ENABLED is true."""
+    path = request.url.path
+    if (
+        not is_auth_enabled()
+        or path in PUBLIC_EXACT_PATHS
+        or path.startswith("/static/")
+    ):
+        return await call_next(request)
+
+    if get_authenticated_user(request) is not None:
+        return await call_next(request)
+
+    if path.startswith("/api/"):
+        return JSONResponse(status_code=401, content={"detail": "Authentification requise."})
+
+    target = path + (f"?{request.url.query}" if request.url.query else "")
+    return RedirectResponse(url=f"/login?next={quote(target, safe='')}", status_code=302)
+
 
 async def _create_job_from_uploads(files: list[UploadFile]) -> dict:
     """Persist uploaded PDFs into a job directory and extract page metadata."""
@@ -192,6 +227,83 @@ def _load_job_page(job_id: str, page_uid: int) -> tuple[bytes, int]:
     return pdf_path.read_bytes(), int(page_info["page_index"])
 
 
+@app.get("/login", response_class=HTMLResponse)
+async def login_page(request: Request, next: str = "/"):
+    """Render the mobile-first login page."""
+    safe_next = sanitize_next_url(next)
+    if get_authenticated_user(request) is not None:
+        return RedirectResponse(url=safe_next, status_code=302)
+    _, expected_pass = get_auth_credentials()
+    return templates.TemplateResponse(
+        request,
+        "login.html",
+        {
+            "app_version": APP_VERSION,
+            "next_url": safe_next,
+            "error": "",
+            "auth_configured": bool(expected_pass),
+        },
+    )
+
+
+@app.post("/login", response_class=HTMLResponse)
+async def login_submit(
+    request: Request,
+    username: str = Form(default=""),
+    password: str = Form(default=""),
+    next: str = Form(default="/"),
+):
+    """Verify credentials and set an HttpOnly signed session cookie."""
+    safe_next = sanitize_next_url(next)
+    _, expected_pass = get_auth_credentials()
+    if not expected_pass:
+        return templates.TemplateResponse(
+            request,
+            "login.html",
+            {
+                "app_version": APP_VERSION,
+                "next_url": safe_next,
+                "error": "Mot de passe serveur non configuré (définissez AUTH_PASSWORD).",
+                "auth_configured": False,
+            },
+            status_code=503,
+        )
+
+    if not verify_credentials(username.strip(), password):
+        return templates.TemplateResponse(
+            request,
+            "login.html",
+            {
+                "app_version": APP_VERSION,
+                "next_url": safe_next,
+                "error": "Identifiant ou mot de passe incorrect.",
+                "auth_configured": True,
+            },
+            status_code=401,
+        )
+
+    token = create_session_token(username.strip())
+    response = RedirectResponse(url=safe_next, status_code=303)
+    response.set_cookie(
+        key=SESSION_COOKIE_NAME,
+        value=token,
+        max_age=SESSION_MAX_AGE,
+        httponly=True,
+        samesite="lax",
+        secure=is_https_request(request),
+        path="/",
+    )
+    return response
+
+
+@app.post("/logout")
+async def logout():
+    """Clear the session cookie and redirect to /login."""
+    response = RedirectResponse(url="/login", status_code=303)
+    response.delete_cookie(key=SESSION_COOKIE_NAME, path="/")
+    return response
+
+
 @app.get("/", response_class=HTMLResponse)
 async def index(request: Request, shared: str | None = None, share_error: str | None = None):
     """Serve the main mobile-first LabelPrint web interface."""
@@ -204,6 +316,7 @@ async def index(request: Request, shared: str | None = None, share_error: str | 
             "settings_json": settings.model_dump_json(),
             "shared_job_id": shared or "",
             "share_error": share_error or "",
+            "auth_enabled": is_auth_enabled(),
         },
     )
 
@@ -228,17 +341,23 @@ async def health():
 
 @app.post("/share-target")
 async def share_target(
+    request: Request,
     files: list[UploadFile] = File(default=[]),
     title: str = Form(default=""),
     text: str = Form(default=""),
     url: str = Form(default=""),
 ):
     """Receive PDF files shared from Android/PWA Web Share Target API."""
+    is_authed = get_authenticated_user(request) is not None
     try:
         meta = await _create_job_from_uploads(files)
-        return RedirectResponse(url=f"/?shared={meta['job_id']}", status_code=303)
+        dest = f"/?shared={meta['job_id']}"
     except HTTPException:
-        return RedirectResponse(url="/?share_error=invalid_pdf", status_code=303)
+        dest = "/?share_error=invalid_pdf"
+
+    if not is_authed:
+        return RedirectResponse(url=f"/login?next={quote(dest, safe='')}", status_code=303)
+    return RedirectResponse(url=dest, status_code=303)
 
 
 @app.post("/api/upload")

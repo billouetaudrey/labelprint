@@ -77,6 +77,8 @@
 
   // Modal Elements
   const settingsModal = document.getElementById("settingsModal");
+  const logoutBtn = document.getElementById("logoutBtn");
+  const logoutForm = document.getElementById("logoutForm");
   const closeSettingsBtn = document.getElementById("closeSettingsBtn");
   const cancelSettingsBtn = document.getElementById("cancelSettingsBtn");
   const settingsBackdrop = document.getElementById("settingsBackdrop");
@@ -647,6 +649,9 @@
   closeSettingsBtn.addEventListener("click", closeSettings);
   cancelSettingsBtn.addEventListener("click", closeSettings);
   settingsBackdrop.addEventListener("click", closeSettings);
+  if (logoutBtn && logoutForm) {
+    logoutBtn.addEventListener("click", () => logoutForm.submit());
+  }
   cfgPrintMethod.addEventListener("change", toggleMethodFields);
   cfgLabelSize.addEventListener("change", updateModalSizePreview);
   cfgLabelWidthMm.addEventListener("input", updateModalSizePreview);

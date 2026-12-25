@@ -298,11 +298,21 @@
           <div id="profilesList" class="profiles-list"></div>
         </div>
 
-        <div class="modal-footer">
-          <button type="button" id="cancelSettingsBtn" class="btn btn-ghost">Annuler</button>
-          <button type="submit" class="btn btn-primary">Enregistrer</button>
+        <div class="modal-footer modal-footer-split">
+          {% if auth_enabled %}
+          <button type="button" id="logoutBtn" class="btn btn-ghost btn-logout">Déconnexion</button>
+          {% else %}
+          <span></span>
+          {% endif %}
+          <div class="modal-footer-actions">
+            <button type="button" id="cancelSettingsBtn" class="btn btn-ghost">Annuler</button>
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+          </div>
         </div>
       </form>
+      {% if auth_enabled %}
+      <form id="logoutForm" method="post" action="/logout" hidden></form>
+      {% endif %}
     </div>
   </div>
 

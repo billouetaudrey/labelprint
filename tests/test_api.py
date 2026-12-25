@@ -26,7 +26,23 @@ def isolated_env(tmp_path, monkeypatch):
     jobs_dir = tmp_path / "jobs"
     monkeypatch.setenv("LABELPRINT_CONFIG_PATH", str(cfg_path))
     monkeypatch.setenv("LABELPRINT_JOBS_DIR", str(jobs_dir))
+    monkeypatch.setenv("AUTH_ENABLED", "true")
+    monkeypatch.setenv("AUTH_USERNAME", "admin")
+    monkeypatch.setenv("AUTH_PASSWORD", "super-secret-pass")
+    monkeypatch.setenv("SESSION_SECRET", "test-session-secret-key")
     return tmp_path
+
+
+@pytest.fixture()
+def auth_client(isolated_env):
+    client = TestClient(app)
+    res = client.post(
+        "/login",
+        data={"username": "admin", "password": "super-secret-pass", "next": "/"},
+        follow_redirects=False,
+    )
+    assert res.status_code == 303
+    return client
 
 
 def test_health_and_manifest(isolated_env):
@@ -34,15 +50,53 @@ def test_health_and_manifest(isolated_env):
     res = client.get("/api/health")
     assert res.status_code == 200
     assert res.json()["status"] == "ok"
-    assert res.json()["version"] == "1.4.0"
+    assert res.json()["version"] == "1.5.0"
 
     res_manifest = client.get("/manifest.json")
     assert res_manifest.status_code == 200
     assert res_manifest.json()["share_target"]["action"] == "/share-target"
 
 
-def test_settings_persistence_and_profiles(isolated_env):
+def test_auth_protection_login_and_logout(isolated_env):
     client = TestClient(app)
+
+    # Unauthenticated UI redirects to /login, API returns 401
+    res_root = client.get("/", follow_redirects=False)
+    assert res_root.status_code == 302
+    assert res_root.headers["location"].startswith("/login")
+
+    res_api = client.get("/api/settings")
+    assert res_api.status_code == 401
+
+    # Wrong password fails
+    res_bad = client.post(
+        "/login",
+        data={"username": "admin", "password": "wrong", "next": "/"},
+        follow_redirects=False,
+    )
+    assert res_bad.status_code == 401
+
+    # Valid login sets HttpOnly cookie and redirects
+    res_ok = client.post(
+        "/login",
+        data={"username": "admin", "password": "super-secret-pass", "next": "/"},
+        follow_redirects=False,
+    )
+    assert res_ok.status_code == 303
+    assert "labelprint_session" in res_ok.cookies
+
+    # Now API works
+    assert client.get("/api/settings").status_code == 200
+
+    # Logout clears cookie and redirects
+    res_out = client.post("/logout", follow_redirects=False)
+    assert res_out.status_code == 303
+    assert res_out.headers["location"] == "/login"
+    assert client.get("/api/settings").status_code == 401
+
+
+def test_settings_persistence_and_profiles(auth_client):
+    client = auth_client
 
     res = client.get("/api/settings")
     assert res.status_code == 200
@@ -71,8 +125,8 @@ def test_settings_persistence_and_profiles(isolated_env):
     assert res_del.json()["custom_profiles"] == []
 
 
-def test_upload_preview_download_and_print_flow(isolated_env):
-    client = TestClient(app)
+def test_upload_preview_download_and_print_flow(auth_client):
+    client = auth_client
     pdf_bytes = _make_pdf_bytes(pages=2)
 
     res_up = client.post(
@@ -117,7 +171,7 @@ def test_upload_preview_download_and_print_flow(isolated_env):
         mock_send.assert_called_once()
 
 
-def test_share_target_redirects_with_job(isolated_env):
+def test_share_target_preserves_pdf_across_login(isolated_env):
     client = TestClient(app)
     pdf_bytes = _make_pdf_bytes(pages=1)
 
@@ -128,16 +182,27 @@ def test_share_target_redirects_with_job(isolated_env):
     )
     assert res.status_code == 303
     location = res.headers["location"]
-    assert location.startswith("/?shared=")
-    job_id = location.split("shared=")[1]
+    assert location.startswith("/login?next=%2F%3Fshared%3D")
+
+    # Log in with the preserved next target
+    next_param = location.split("next=")[1]
+    from urllib.parse import unquote
+    res_login = client.post(
+        "/login",
+        data={"username": "admin", "password": "super-secret-pass", "next": unquote(next_param)},
+        follow_redirects=False,
+    )
+    assert res_login.status_code == 303
+    assert res_login.headers["location"].startswith("/?shared=")
+    job_id = res_login.headers["location"].split("shared=")[1]
 
     res_job = client.get(f"/api/jobs/{job_id}")
     assert res_job.status_code == 200
     assert len(res_job.json()["pages"]) == 1
 
 
-def test_discover_printers_endpoint(isolated_env):
-    client = TestClient(app)
+def test_discover_printers_endpoint(auth_client):
+    client = auth_client
     fake = {
         "printers": [
             {"type": "zpl", "ip": "192.168.1.50", "port": 9100, "model": "ZD420", "dpi": 203, "label": "Zebra ZD420 (192.168.1.50:9100)"}

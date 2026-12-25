@@ -25,7 +25,11 @@ Application web auto-hébergée (Docker + Docker Compose) pour rogner vos étiqu
    cd /mnt/SSD/Serveur/labelprint
    ```
 
-2. Adaptez `docker-compose.yml` si besoin (IP de la Zebra, port, DPI, etc.).
+2. Configurez vos identifiants dans un fichier `.env` (voir `.env.example`) et adaptez `docker-compose.yml` si besoin (IP de la Zebra, port, DPI, etc.) :
+   ```bash
+   cp .env.example .env
+   nano .env
+   ```
 
 3. Construisez et démarrez le conteneur :
    ```bash
