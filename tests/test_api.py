@@ -34,7 +34,7 @@ def test_health_and_manifest(isolated_env):
     res = client.get("/api/health")
     assert res.status_code == 200
     assert res.json()["status"] == "ok"
-    assert res.json()["version"] == "1.2.0"
+    assert res.json()["version"] == "1.3.0"
 
     res_manifest = client.get("/manifest.json")
     assert res_manifest.status_code == 200
@@ -49,11 +49,13 @@ def test_settings_persistence_and_profiles(isolated_env):
     data = res.json()
     data["zebra_ip"] = "10.0.0.42"
     data["dpi"] = 300
+    data["label_size"] = "100x100mm"
 
     res_put = client.put("/api/settings", json=data)
     assert res_put.status_code == 200
     assert res_put.json()["zebra_ip"] == "10.0.0.42"
     assert res_put.json()["dpi"] == 300
+    assert res_put.json()["label_size"] == "100x100mm"
 
     res_prof = client.post(
         "/api/settings/profiles",

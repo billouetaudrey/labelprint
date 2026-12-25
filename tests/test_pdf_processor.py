@@ -77,10 +77,25 @@ def test_render_label_image_dimensions_and_modes():
 
 def test_export_label_pdf_10x15():
     img = Image.new("1", (812, 1218), color=255)
-    out_pdf = export_label_pdf(img)
+    out_pdf = export_label_pdf(img, label_width_mm=100.0, label_height_mm=150.0)
     with fitz.open(stream=out_pdf, filetype="pdf") as doc:
         assert len(doc) == 1
         rect = doc[0].rect
         # 100 x 150 mm -> ~283.46 x 425.20 pt
         assert abs(rect.width - 283.46) < 0.5
         assert abs(rect.height - 425.20) < 0.5
+
+
+def test_render_label_image_custom_square_100x100mm():
+    pdf_bytes = _make_sample_a4_pdf()
+    img = render_label_image(
+        pdf_bytes=pdf_bytes,
+        page_index=0,
+        crop=CropRect(0, 0, 1, 1),
+        dpi=203,
+        label_width_mm=100.0,
+        label_height_mm=100.0,
+    )
+    # 100 / 25.4 * 203 = 799 px
+    assert img.size == (799, 799)
+    assert img.mode == "1"

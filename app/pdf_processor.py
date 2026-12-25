@@ -9,14 +9,13 @@ from typing import Literal
 import fitz  # PyMuPDF
 from PIL import Image, ImageOps
 
-DPI_DIMENSIONS: dict[int, tuple[int, int]] = {
-    203: (812, 1218),   # 4x6" at 203 DPI
-    300: (1200, 1800),  # 4x6" at 300 DPI
-}
-
-# Exact 100 x 150 mm in PDF points (1 inch = 25.4 mm = 72 pt)
-LABEL_PDF_WIDTH_PT = 100.0 / 25.4 * 72.0   # ~283.46 pt
-LABEL_PDF_HEIGHT_PT = 150.0 / 25.4 * 72.0  # ~425.20 pt
+def mm_to_px(width_mm: float, height_mm: float, dpi: int) -> tuple[int, int]:
+    """Convert physical label dimensions in mm to exact pixels at given DPI."""
+    if dpi not in (203, 300):
+        raise ValueError(f"DPI non supporté : {dpi}")
+    w_px = max(1, round(width_mm / 25.4 * dpi))
+    h_px = max(1, round(height_mm / 25.4 * dpi))
+    return w_px, h_px
 
 
 @dataclass(frozen=True)
@@ -105,13 +104,12 @@ def render_label_image(
     threshold: int = 150,
     bw_mode: Literal["threshold", "dither"] = "threshold",
     fit_mode: Literal["contain", "stretch"] = "contain",
+    label_width_mm: float = 101.6,
+    label_height_mm: float = 152.4,
 ) -> Image.Image:
-    """Crop, rotate, resize to 10x15 cm (4x6 in) at target DPI, and binarize to 1-bit B&W."""
-    if dpi not in DPI_DIMENSIONS:
-        raise ValueError(f"DPI non supporté : {dpi}")
-
+    """Crop, rotate, resize to target label dimensions at target DPI, and binarize to 1-bit B&W."""
     c = crop.clamped()
-    target_w, target_h = DPI_DIMENSIONS[dpi]
+    target_w, target_h = mm_to_px(label_width_mm, label_height_mm, dpi)
 
     with fitz.open(stream=pdf_bytes, filetype="pdf") as doc:
         if page_index < 0 or page_index >= len(doc):
@@ -159,10 +157,16 @@ def image_to_png_bytes(img: Image.Image) -> bytes:
     return buf.getvalue()
 
 
-def export_label_pdf(img_1bit: Image.Image) -> bytes:
-    """Export a 1-bit label image as an exact 100x150 mm single-page PDF."""
+def export_label_pdf(
+    img_1bit: Image.Image,
+    label_width_mm: float = 101.6,
+    label_height_mm: float = 152.4,
+) -> bytes:
+    """Export a 1-bit label image as a single-page PDF with exact target mm dimensions."""
     png_bytes = image_to_png_bytes(img_1bit)
+    width_pt = label_width_mm / 25.4 * 72.0
+    height_pt = label_height_mm / 25.4 * 72.0
     with fitz.open() as out_doc:
-        page = out_doc.new_page(width=LABEL_PDF_WIDTH_PT, height=LABEL_PDF_HEIGHT_PT)
+        page = out_doc.new_page(width=width_pt, height=height_pt)
         page.insert_image(page.rect, stream=png_bytes)
         return out_doc.tobytes(deflate=True)

@@ -106,8 +106,14 @@ def test_tcp_connection(ip: str, port: int, timeout: float = 3.0) -> str:
         ) from exc
 
 
-def send_cups_pdf(printer_name: str, pdf_bytes: bytes, copies: int = 1) -> None:
-    """Print a 10x15 cm PDF using CUPS (`lp -d <printer>`)."""
+def send_cups_pdf(
+    printer_name: str,
+    pdf_bytes: bytes,
+    copies: int = 1,
+    label_width_mm: float = 101.6,
+    label_height_mm: float = 152.4,
+) -> None:
+    """Print a label PDF using CUPS (`lp -d <printer>`)."""
     if not printer_name.strip():
         raise PrinterConnectionError("Aucun nom d'imprimante CUPS configuré.")
 
@@ -117,6 +123,7 @@ def send_cups_pdf(printer_name: str, pdf_bytes: bytes, copies: int = 1) -> None:
             tmp.write(pdf_bytes)
             tmp_path = tmp.name
 
+        media_opt = f"media=Custom.{round(label_width_mm)}x{round(label_height_mm)}mm"
         cmd = [
             "lp",
             "-d",
@@ -124,7 +131,7 @@ def send_cups_pdf(printer_name: str, pdf_bytes: bytes, copies: int = 1) -> None:
             "-n",
             str(max(1, copies)),
             "-o",
-            "media=Custom.100x150mm",
+            media_opt,
             tmp_path,
         ]
         result = subprocess.run(cmd, capture_output=True, text=True, timeout=15)

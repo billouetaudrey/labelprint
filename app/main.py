@@ -22,6 +22,7 @@ from app.config import (
     AppSettings,
     CropProfile,
     load_settings,
+    resolve_label_dimensions_mm,
     save_settings,
 )
 from app.pdf_processor import (
@@ -91,6 +92,9 @@ class RenderRequest(BaseModel):
     threshold: int = Field(150, ge=40, le=220)
     bw_mode: Literal["threshold", "dither"] = "threshold"
     fit_mode: Literal["contain", "stretch"] = "contain"
+    label_size: Literal["4x6in", "100x150mm", "100x100mm", "custom"] | None = None
+    label_width_mm: float | None = Field(default=None, ge=20.0, le=300.0)
+    label_height_mm: float | None = Field(default=None, ge=20.0, le=300.0)
     copies: int = Field(1, ge=1, le=50)
 
 
@@ -284,9 +288,15 @@ async def get_auto_crop(job_id: str, page_uid: int):
 
 
 def _render_from_request(req: RenderRequest):
-    """Helper to render the 10x15 cm 1-bit Pillow image from a RenderRequest."""
+    """Helper to render the 1-bit Pillow image from a RenderRequest."""
     settings = load_settings()
     dpi = req.dpi or settings.dpi
+    label_size = req.label_size or settings.label_size
+    width_mm, height_mm = resolve_label_dimensions_mm(
+        label_size,
+        req.label_width_mm if req.label_width_mm is not None else settings.label_width_mm,
+        req.label_height_mm if req.label_height_mm is not None else settings.label_height_mm,
+    )
     pdf_bytes, page_index = _load_job_page(req.job_id, req.page_uid)
     crop = CropRect(
         x=req.crop.x,
@@ -304,39 +314,51 @@ def _render_from_request(req: RenderRequest):
             threshold=req.threshold,
             bw_mode=req.bw_mode,
             fit_mode=req.fit_mode,
+            label_width_mm=width_mm,
+            label_height_mm=height_mm,
         ),
         settings,
+        label_size,
+        width_mm,
+        height_mm,
     )
 
 
 @app.post("/api/preview")
 async def preview_label(req: RenderRequest):
-    """Render and return the final 10x15 cm B&W PNG preview."""
-    img, _ = _render_from_request(req)
+    """Render and return the final B&W PNG preview."""
+    img, _, _, _, _ = _render_from_request(req)
     return Response(content=image_to_png_bytes(img), media_type="image/png")
 
 
 @app.post("/api/download-pdf")
 async def download_pdf(req: RenderRequest):
-    """Export the cropped label as a 100x150 mm PDF download."""
-    img, _ = _render_from_request(req)
-    pdf_bytes = export_label_pdf(img)
+    """Export the cropped label as a PDF download matching the selected label size."""
+    img, _, label_size, width_mm, height_mm = _render_from_request(req)
+    pdf_bytes = export_label_pdf(img, label_width_mm=width_mm, label_height_mm=height_mm)
+    slug = label_size if label_size != "custom" else f"{round(width_mm)}x{round(height_mm)}mm"
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
-        headers={"Content-Disposition": 'attachment; filename="etiquette-10x15.pdf"'},
+        headers={"Content-Disposition": f'attachment; filename="etiquette-{slug}.pdf"'},
     )
 
 
 @app.post("/api/print")
 async def print_label(req: RenderRequest):
-    """Render the 10x15 cm label and send it to the configured Zebra printer."""
-    img, settings = _render_from_request(req)
+    """Render the label and send it to the configured Zebra printer."""
+    img, settings, _, width_mm, height_mm = _render_from_request(req)
 
     try:
         if settings.print_method == "cups":
-            pdf_bytes = export_label_pdf(img)
-            send_cups_pdf(settings.cups_printer, pdf_bytes, copies=req.copies)
+            pdf_bytes = export_label_pdf(img, label_width_mm=width_mm, label_height_mm=height_mm)
+            send_cups_pdf(
+                settings.cups_printer,
+                pdf_bytes,
+                copies=req.copies,
+                label_width_mm=width_mm,
+                label_height_mm=height_mm,
+            )
             return {
                 "status": "ok",
                 "method": "cups",

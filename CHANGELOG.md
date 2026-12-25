@@ -2,6 +2,14 @@
 
 Toutes les modifications notables de **LabelPrint** sont documentées dans ce fichier.
 
+## [1.3.0] - 2026-12-25
+
+### Ajouté
+- **Formats d'étiquettes configurables** :
+  - Ajout du champ persistant `label_size` (`4x6in` par défaut, `100x150mm`, `100x100mm`, `custom` avec largeur/hauteur en mm) dans `config.py` et dans la modale **Paramètres**.
+  - Calcul dynamique des dimensions en pixels (`DPI * pouces`) pour le redimensionnement image, la génération ZPL `^PW`/`^LL`/`^GFA`, l'export PDF et CUPS (`media=Custom.<W>x<H>mm`).
+  - Mise à jour dynamique des libellés et du ratio d'aperçu dans l'interface web (remplacement des mentions fixes `10×15`).
+
 ## [1.2.0] - 2026-12-25
 
 ### Amélioré

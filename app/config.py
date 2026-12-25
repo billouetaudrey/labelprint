@@ -16,6 +16,12 @@ APP_VERSION = VERSION_FILE.read_text(encoding="utf-8").strip() if VERSION_FILE.e
 
 DEFAULT_CONFIG_PATH = Path(os.environ.get("LABELPRINT_CONFIG_PATH", "/data/config.json"))
 
+LABEL_PRESETS_MM: dict[str, tuple[float, float]] = {
+    "4x6in": (101.6, 152.4),
+    "100x150mm": (100.0, 150.0),
+    "100x100mm": (100.0, 100.0),
+}
+
 
 class CropProfile(BaseModel):
     """Saved custom crop preset with normalized coordinates (0.0 to 1.0)."""
@@ -41,6 +47,23 @@ class AppSettings(BaseModel):
     dpi: Literal[203, 300] = Field(
         default_factory=lambda: 300 if os.environ.get("ZEBRA_DPI") == "300" else 203
     )
+    label_size: Literal["4x6in", "100x150mm", "100x100mm", "custom"] = Field(
+        default_factory=lambda: (
+            os.environ.get("LABEL_SIZE", "4x6in")
+            if os.environ.get("LABEL_SIZE", "4x6in") in ("4x6in", "100x150mm", "100x100mm", "custom")
+            else "4x6in"
+        )
+    )
+    label_width_mm: float = Field(
+        default_factory=lambda: float(os.environ.get("LABEL_WIDTH_MM", "101.6")),
+        ge=20.0,
+        le=300.0,
+    )
+    label_height_mm: float = Field(
+        default_factory=lambda: float(os.environ.get("LABEL_HEIGHT_MM", "152.4")),
+        ge=20.0,
+        le=300.0,
+    )
     print_method: Literal["zpl", "cups"] = Field(
         default_factory=lambda: "cups" if os.environ.get("PRINT_METHOD") == "cups" else "zpl"
     )
@@ -55,6 +78,19 @@ class AppSettings(BaseModel):
     default_bw_mode: Literal["threshold", "dither"] = "threshold"
     fit_mode: Literal["contain", "stretch"] = "contain"
     custom_profiles: list[CropProfile] = Field(default_factory=list)
+
+
+def resolve_label_dimensions_mm(
+    label_size: str,
+    custom_width_mm: float = 101.6,
+    custom_height_mm: float = 152.4,
+) -> tuple[float, float]:
+    """Return (width_mm, height_mm) for a preset or custom label size."""
+    if label_size in LABEL_PRESETS_MM:
+        return LABEL_PRESETS_MM[label_size]
+    w = max(20.0, min(300.0, float(custom_width_mm)))
+    h = max(20.0, min(300.0, float(custom_height_mm)))
+    return w, h
 
 
 def get_config_path() -> Path:

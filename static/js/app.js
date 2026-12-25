@@ -1,6 +1,12 @@
 (() => {
   "use strict";
 
+  const LABEL_PRESETS = {
+    "4x6in": { widthMm: 101.6, heightMm: 152.4, label: "4×6 in", slug: "4x6in" },
+    "100x150mm": { widthMm: 100.0, heightMm: 150.0, label: "100×150 mm", slug: "100x150mm" },
+    "100x100mm": { widthMm: 100.0, heightMm: 100.0, label: "100×100 mm", slug: "100x100mm" },
+  };
+
   const PRESETS = {
     full: { x: 0, y: 0, width: 1, height: 1, rotation: 0 },
     top_half: { x: 0, y: 0, width: 1, height: 0.5, rotation: 0 },
@@ -44,6 +50,10 @@
   const confirmSaveProfileBtn = document.getElementById("confirmSaveProfileBtn");
   const cancelSaveProfileBtn = document.getElementById("cancelSaveProfileBtn");
   const previewImage = document.getElementById("previewImage");
+  const thermalPaper = document.getElementById("thermalPaper");
+  const previewSizeLabel = document.getElementById("previewSizeLabel");
+  const fitSizeLabel = document.getElementById("fitSizeLabel");
+  const downloadSizeLabel = document.getElementById("downloadSizeLabel");
   const previewLoader = document.getElementById("previewLoader");
   const thresholdSlider = document.getElementById("thresholdSlider");
   const thresholdVal = document.getElementById("thresholdVal");
@@ -66,6 +76,12 @@
   const settingsBackdrop = document.getElementById("settingsBackdrop");
   const settingsForm = document.getElementById("settingsForm");
   const cfgPrintMethod = document.getElementById("cfgPrintMethod");
+  const cfgLabelSize = document.getElementById("cfgLabelSize");
+  const customSizeFields = document.getElementById("customSizeFields");
+  const cfgLabelWidthMm = document.getElementById("cfgLabelWidthMm");
+  const cfgLabelHeightMm = document.getElementById("cfgLabelHeightMm");
+  const cfgDpi = document.getElementById("cfgDpi");
+  const cfgPxPreview = document.getElementById("cfgPxPreview");
   const zplFields = document.getElementById("zplFields");
   const cupsFields = document.getElementById("cupsFields");
   const discoverPrintersBtn = document.getElementById("discoverPrintersBtn");
@@ -84,9 +100,31 @@
     }, duration);
   }
 
+  function resolveLabelFormat(s = state.settings) {
+    const size = s.label_size || "4x6in";
+    if (LABEL_PRESETS[size]) {
+      return LABEL_PRESETS[size];
+    }
+    const w = Math.max(20, Math.min(300, Number(s.label_width_mm) || 101.6));
+    const h = Math.max(20, Math.min(300, Number(s.label_height_mm) || 152.4));
+    return {
+      widthMm: w,
+      heightMm: h,
+      label: `${Number(w.toFixed(1))}×${Number(h.toFixed(1))} mm`,
+      slug: `${Math.round(w)}x${Math.round(h)}mm`,
+    };
+  }
+
   function syncSettingsUI() {
     const s = state.settings;
+    const fmt = resolveLabelFormat(s);
     dpiLabel.textContent = `${s.dpi} DPI`;
+    previewSizeLabel.textContent = fmt.label;
+    fitSizeLabel.textContent = fmt.label;
+    downloadSizeLabel.textContent = fmt.label;
+    thermalPaper.style.aspectRatio = `${fmt.widthMm} / ${fmt.heightMm}`;
+    thermalPaper.style.width = `min(290px, calc(44vh * ${fmt.widthMm} / ${fmt.heightMm}))`;
+
     printerBadgeText.textContent =
       s.print_method === "cups"
         ? `CUPS: ${s.cups_printer}`
@@ -192,6 +230,9 @@
       threshold: state.threshold,
       bw_mode: state.bwMode,
       fit_mode: state.fitMode,
+      label_size: state.settings.label_size || "4x6in",
+      label_width_mm: state.settings.label_width_mm || 101.6,
+      label_height_mm: state.settings.label_height_mm || 152.4,
       copies: state.copies,
     };
   }
@@ -468,9 +509,10 @@
       if (!res.ok) throw new Error("Échec de génération du PDF 10×15.");
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
+      const fmt = resolveLabelFormat();
       const a = document.createElement("a");
       a.href = url;
-      a.download = "etiquette-10x15.pdf";
+      a.download = `etiquette-${fmt.slug}.pdf`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
@@ -526,6 +568,20 @@
     cupsFields.classList.toggle("hidden", !isCups);
   }
 
+  function updateModalSizePreview() {
+    const isCustom = cfgLabelSize.value === "custom";
+    customSizeFields.classList.toggle("hidden", !isCustom);
+    const fmt = resolveLabelFormat({
+      label_size: cfgLabelSize.value,
+      label_width_mm: cfgLabelWidthMm.value,
+      label_height_mm: cfgLabelHeightMm.value,
+    });
+    const dpi = Number(cfgDpi.value) || 203;
+    const wPx = Math.max(1, Math.round((fmt.widthMm / 25.4) * dpi));
+    const hPx = Math.max(1, Math.round((fmt.heightMm / 25.4) * dpi));
+    cfgPxPreview.textContent = `Dimensions ZPL : ${wPx} × ${hPx} px (${dpi} DPI)`;
+  }
+
   function renderProfilesList() {
     const profiles = state.settings.custom_profiles || [];
     if (profiles.length === 0) {
@@ -560,7 +616,10 @@
     document.getElementById("cfgZebraIp").value = s.zebra_ip;
     document.getElementById("cfgZebraPort").value = s.zebra_port;
     document.getElementById("cfgCupsPrinter").value = s.cups_printer;
-    document.getElementById("cfgDpi").value = String(s.dpi);
+    cfgDpi.value = String(s.dpi);
+    cfgLabelSize.value = s.label_size || "4x6in";
+    cfgLabelWidthMm.value = s.label_width_mm || 101.6;
+    cfgLabelHeightMm.value = s.label_height_mm || 152.4;
     document.getElementById("cfgThreshold").value = s.default_threshold;
     document.getElementById("cfgBwMode").value = s.default_bw_mode;
     document.getElementById("cfgFitMode").value = s.fit_mode;
@@ -568,6 +627,7 @@
     discoveredPrintersList.classList.add("hidden");
     discoveredPrintersList.innerHTML = "";
     toggleMethodFields();
+    updateModalSizePreview();
     renderProfilesList();
     settingsModal.classList.remove("hidden");
   }
@@ -582,6 +642,10 @@
   cancelSettingsBtn.addEventListener("click", closeSettings);
   settingsBackdrop.addEventListener("click", closeSettings);
   cfgPrintMethod.addEventListener("change", toggleMethodFields);
+  cfgLabelSize.addEventListener("change", updateModalSizePreview);
+  cfgLabelWidthMm.addEventListener("input", updateModalSizePreview);
+  cfgLabelHeightMm.addEventListener("input", updateModalSizePreview);
+  cfgDpi.addEventListener("change", updateModalSizePreview);
 
   discoverPrintersBtn.addEventListener("click", async () => {
     discoverPrintersBtn.disabled = true;
@@ -619,7 +683,8 @@
             document.getElementById("cfgZebraIp").value = p.ip;
             document.getElementById("cfgZebraPort").value = p.port || 9100;
             if (p.dpi) {
-              document.getElementById("cfgDpi").value = String(p.dpi);
+              cfgDpi.value = String(p.dpi);
+              updateModalSizePreview();
             }
           }
           toggleMethodFields();
@@ -667,7 +732,10 @@
       zebra_ip: document.getElementById("cfgZebraIp").value.trim(),
       zebra_port: Number(document.getElementById("cfgZebraPort").value),
       cups_printer: document.getElementById("cfgCupsPrinter").value.trim(),
-      dpi: Number(document.getElementById("cfgDpi").value),
+      dpi: Number(cfgDpi.value),
+      label_size: cfgLabelSize.value,
+      label_width_mm: Number(cfgLabelWidthMm.value) || 101.6,
+      label_height_mm: Number(cfgLabelHeightMm.value) || 152.4,
       default_threshold: Number(document.getElementById("cfgThreshold").value),
       default_bw_mode: document.getElementById("cfgBwMode").value,
       fit_mode: document.getElementById("cfgFitMode").value,
