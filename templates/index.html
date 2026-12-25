@@ -14,170 +14,185 @@
   <link rel="stylesheet" href="/static/css/style.css?v={{ app_version }}" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <div class="brand-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M6 9V2h12v7" />
-          <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-          <rect x="6" y="14" width="12" height="8" rx="1" />
-        </svg>
-      </div>
-      <div>
-        <span class="brand-name">LabelPrint</span>
-        <span class="version-badge">v{{ app_version }}</span>
-      </div>
-    </div>
+  <div class="app-shell">
+    <input id="fileInput" type="file" accept="application/pdf,.pdf" multiple hidden />
 
-    <div class="topbar-actions">
-      <button id="printerBadge" class="printer-pill" type="button" title="Configurer l'imprimante">
-        <span class="dot"></span>
-        <span id="printerBadgeText">Zebra</span>
-      </button>
-      <button id="openSettingsBtn" class="btn-icon" type="button" aria-label="Paramètres">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="3" />
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-        </svg>
-      </button>
-    </div>
-  </header>
-
-  <main class="container">
-    <!-- Zone d'import PDF -->
-    <section id="dropZone" class="drop-zone">
-      <input id="fileInput" type="file" accept="application/pdf,.pdf" multiple hidden />
-      <div class="drop-zone-content">
-        <div class="drop-icon">📄</div>
-        <div class="drop-text">
-          <strong id="dropTitle">Importer des étiquettes PDF</strong>
-          <span id="dropSubtitle">Glissez-déposez ou touchez pour choisir (Mondial Relay, Colissimo, Vinted…)</span>
+    <!-- ÉCRAN 0 : ACCUEIL / IMPORT PDF -->
+    <section id="uploadScreen" class="screen">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M6 9V2h12v7" />
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+              <rect x="6" y="14" width="12" height="8" rx="1" />
+            </svg>
+          </div>
+          <div>
+            <span class="brand-name">LabelPrint</span>
+            <span class="version-badge">v{{ app_version }}</span>
+          </div>
         </div>
-        <button id="chooseFileBtn" class="btn btn-secondary" type="button">Choisir PDF</button>
+        <div class="topbar-actions">
+          <button id="printerBadge" class="printer-pill" type="button" title="Configurer l'imprimante">
+            <span class="dot"></span>
+            <span id="printerBadgeText">Zebra</span>
+          </button>
+          <button class="btn-icon open-settings-btn" type="button" aria-label="Paramètres">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="upload-center">
+        <section id="dropZone" class="drop-zone">
+          <div class="drop-icon">📄</div>
+          <strong>Importer des étiquettes PDF</strong>
+          <p>Glissez-déposez ou touchez pour choisir (Vinted, Mondial Relay, Colissimo, Chronopost…)</p>
+          <button id="chooseFileBtn" class="btn btn-primary" type="button">Choisir un PDF</button>
+        </section>
       </div>
     </section>
 
-    <!-- Éditeur principal -->
-    <section id="editorSection" class="editor-grid hidden">
-      <!-- Carte Recadrage -->
-      <div class="card">
-        <div class="card-header">
-          <h2>1. Recadrage &amp; Rotation</h2>
-          <button id="saveProfileBtn" class="btn btn-secondary btn-sm" type="button">+ Sauver cadre</button>
+    <!-- ÉTAPE 1 : ROGNAGE & MODÈLES PRÉDÉFINIS (100dvh sans scroll) -->
+    <section id="step1Screen" class="screen hidden">
+      <header class="topbar compact-header">
+        <div class="file-meta">
+          <span class="file-icon">📄</span>
+          <span id="headerFileName" class="file-name">etiquette.pdf</span>
         </div>
+        <div class="topbar-actions">
+          <button id="changePdfBtn" class="btn btn-secondary btn-sm" type="button">Changer PDF</button>
+          <button class="btn-icon open-settings-btn" type="button" aria-label="Paramètres">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </button>
+        </div>
+      </header>
 
+      <!-- Zone centrale (flex: 1) -->
+      <div class="stage-center">
         <div class="cropper-wrapper">
           <img id="cropImage" alt="Page PDF à recadrer" />
         </div>
 
-        <!-- Bouton Détection automatique bien visible juste sous l'aperçu -->
-        <button id="autoDetectBtn" class="btn btn-auto-detect" type="button">
-          ✨ Détection automatique
-        </button>
+        <div class="crop-subbar">
+          <button id="autoDetectBtn" class="btn btn-auto-detect btn-sm" type="button">
+            ✨ Détection automatique
+          </button>
+          <button id="saveProfileBtn" class="btn btn-ghost btn-sm" type="button">+ Sauver cadre</button>
+        </div>
 
         <!-- Mini-formulaire inline pour sauvegarder un cadre personnalisé -->
         <div id="saveProfileForm" class="save-profile-inline hidden">
           <input id="newProfileName" type="text" maxlength="60" placeholder="Nom du cadre (ex: Vinted MR)" />
-          <button id="confirmSaveProfileBtn" class="btn btn-primary btn-sm" type="button">Enregistrer</button>
+          <button id="confirmSaveProfileBtn" class="btn btn-primary btn-sm" type="button">OK</button>
           <button id="cancelSaveProfileBtn" class="btn btn-ghost btn-sm" type="button">✕</button>
         </div>
 
-        <!-- Barre Tailles de rognage (prédéfinis + transporteurs + personnalisés) -->
-        <div class="crop-presets-section">
-          <span class="label-inline">Tailles de rognage :</span>
-          <div class="presets-scroll-wrap">
-            <div class="presets-bar" id="presetsBar">
-              <button class="chip" data-preset="full" type="button">A4 complet</button>
-              <button class="chip" data-preset="top_half" type="button">Moitié haute</button>
-              <button class="chip" data-preset="bottom_half" type="button">Moitié basse</button>
-              <button class="chip" data-preset="top_left" type="button">Quart H-G</button>
-              <button class="chip chip-carrier" data-preset="colissimo" type="button">Colissimo</button>
-              <button class="chip chip-carrier" data-preset="mondial_relay" type="button">Mondial Relay</button>
-              <button class="chip chip-carrier" data-preset="vinted" type="button">Vinted</button>
-              <button class="chip chip-carrier" data-preset="chronopost" type="button">Chronopost</button>
-              <span id="customProfilesChips" class="custom-chips"></span>
-            </div>
+        <!-- Sélecteur compact de pages si multi-pages -->
+        <div id="pagesSection" class="pages-strip-compact hidden" aria-label="Pages du PDF">
+          <div id="pagesStrip" class="pages-strip"></div>
+        </div>
+      </div>
+
+      <!-- Bas d'écran compact Étape 1 -->
+      <footer class="bottom-dock">
+        <div class="presets-scroll-wrap">
+          <div class="presets-bar" id="presetsBar">
+            <button class="chip chip-carrier" data-preset="vinted" type="button">Vinted</button>
+            <button class="chip chip-carrier" data-preset="mondial_relay" type="button">Mondial Relay</button>
+            <button class="chip chip-carrier" data-preset="colissimo" type="button">Colissimo</button>
+            <button class="chip chip-carrier" data-preset="chronopost" type="button">Chronopost</button>
+            <span id="customProfilesChips" class="custom-chips"></span>
+            <button class="chip" data-preset="full" type="button">A4 complet</button>
+            <button class="chip" data-preset="top_half" type="button">Moitié haute</button>
+            <button class="chip" data-preset="bottom_half" type="button">Moitié basse</button>
+            <button class="chip" data-preset="top_left" type="button">Quart H-G</button>
           </div>
         </div>
 
-        <div class="rotation-bar">
-          <span class="label-inline">Rotation :</span>
-          <div class="segmented" id="rotationControls">
+        <div class="dock-row">
+          <div class="segmented segmented-compact" id="rotationControls" aria-label="Rotation">
             <button type="button" class="seg-btn active" data-rot="0">0°</button>
             <button type="button" class="seg-btn" data-rot="90">90°</button>
             <button type="button" class="seg-btn" data-rot="180">180°</button>
             <button type="button" class="seg-btn" data-rot="270">270°</button>
           </div>
+
+          <button id="goStep2Btn" class="btn btn-primary btn-next" type="button">
+            Suivant : Aperçu &rsaquo;
+          </button>
         </div>
-      </div>
-
-      <!-- Carte Aperçu Thermique -->
-      <div class="card">
-        <div class="card-header">
-          <h2>2. Aperçu <span id="previewSizeLabel">4×6 in</span> (N&amp;B)</h2>
-          <span id="dpiLabel" class="dpi-tag">203 DPI</span>
-        </div>
-
-        <div class="preview-stage">
-          <div id="thermalPaper" class="thermal-paper">
-            <img id="previewImage" alt="Aperçu thermique" />
-            <div id="previewLoader" class="preview-loader hidden">Rendu…</div>
-          </div>
-        </div>
-
-        <div class="controls-stack">
-          <div class="control-row">
-            <span class="label-inline">Rendu N&amp;B :</span>
-            <div class="segmented" id="bwModeControls">
-              <button type="button" class="seg-btn active" data-mode="threshold">Net (Codes-barres)</button>
-              <button type="button" class="seg-btn" data-mode="dither">Tramage</button>
-            </div>
-          </div>
-
-          <div class="control-row" id="thresholdRow">
-            <label for="thresholdSlider" class="label-inline">
-              Seuil / Contraste : <strong id="thresholdVal">150</strong>
-            </label>
-            <input id="thresholdSlider" type="range" min="40" max="220" step="5" value="150" />
-          </div>
-
-          <div class="control-row">
-            <span class="label-inline">Mise à l'échelle :</span>
-            <div class="segmented" id="fitModeControls">
-              <button type="button" class="seg-btn active" data-fit="contain">Proportions</button>
-              <button type="button" class="seg-btn" data-fit="stretch">Remplir <span id="fitSizeLabel">4×6 in</span></button>
-            </div>
-          </div>
-        </div>
-      </div>
+      </footer>
     </section>
 
-    <!-- Sélecteur de pages en miniatures en bas (« Pages adjacentes ») -->
-    <section id="pagesSection" class="card pages-section hidden" aria-label="Pages adjacentes">
-      <div class="card-header">
-        <h2>Pages adjacentes</h2>
-        <span id="pagesCountLabel" class="label-inline"></span>
+    <!-- ÉTAPE 2 : APERÇU & IMPRESSION (100dvh sans scroll) -->
+    <section id="step2Screen" class="screen hidden">
+      <header class="topbar compact-header">
+        <button id="backStep1Btn" class="btn btn-secondary btn-sm" type="button">
+          &lsaquo; Retour
+        </button>
+        <div class="topbar-actions">
+          <span id="formatDpiBadge" class="dpi-tag">4×6 in • 203 DPI</span>
+          <button class="btn-icon open-settings-btn" type="button" aria-label="Paramètres">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Zone centrale (flex: 1) : Aperçu N&B final centré -->
+      <div class="preview-center">
+        <div id="thermalPaper" class="thermal-paper">
+          <img id="previewImage" alt="Aperçu thermique final" />
+          <div id="previewLoader" class="preview-loader hidden">Rendu…</div>
+        </div>
       </div>
-      <div id="pagesStrip" class="pages-strip"></div>
+
+      <!-- Bas d'écran compact Étape 2 -->
+      <footer class="bottom-dock">
+        <div class="dock-row dock-row-wrap">
+          <div class="segmented segmented-compact" id="bwModeControls">
+            <button type="button" class="seg-btn active" data-mode="threshold">Net (Codes-barres)</button>
+            <button type="button" class="seg-btn" data-mode="dither">Tramage</button>
+          </div>
+          <div class="segmented segmented-compact" id="fitModeControls">
+            <button type="button" class="seg-btn active" data-fit="contain">Proportions</button>
+            <button type="button" class="seg-btn" data-fit="stretch">Remplir</button>
+          </div>
+        </div>
+
+        <div class="threshold-compact" id="thresholdRow">
+          <label for="thresholdSlider" class="label-inline">Seuil <strong id="thresholdVal">150</strong></label>
+          <input id="thresholdSlider" type="range" min="40" max="220" step="5" value="150" />
+        </div>
+
+        <div class="dock-row">
+          <div class="copies-control" aria-label="Nombre de copies">
+            <button id="copiesMinus" class="btn-step" type="button">−</button>
+            <span id="copiesVal" class="copies-num">1</span>
+            <button id="copiesPlus" class="btn-step" type="button">+</button>
+          </div>
+
+          <button id="downloadPdfBtn" class="btn btn-secondary btn-lg" type="button">
+            PDF
+          </button>
+
+          <button id="printBtn" class="btn btn-primary btn-lg btn-print-grow" type="button">
+            <span id="printBtnText">Imprimer</span>
+          </button>
+        </div>
+      </footer>
     </section>
-  </main>
-
-  <!-- Barre d'action tactile fixe en bas -->
-  <footer id="actionBar" class="action-bar hidden">
-    <div class="copies-control" aria-label="Nombre de copies">
-      <button id="copiesMinus" class="btn-step" type="button">−</button>
-      <span id="copiesVal" class="copies-num">1</span>
-      <button id="copiesPlus" class="btn-step" type="button">+</button>
-    </div>
-
-    <button id="downloadPdfBtn" class="btn btn-secondary btn-lg" type="button">
-      PDF <span id="downloadSizeLabel">4×6 in</span>
-    </button>
-
-    <button id="printBtn" class="btn btn-primary btn-lg" type="button">
-      <span id="printBtnText">Imprimer</span>
-    </button>
-  </footer>
+  </div>
 
   <!-- Modale Paramètres -->
   <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">

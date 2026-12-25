@@ -20,6 +20,7 @@
 
   const state = {
     settings: window.__INITIAL_SETTINGS__,
+    step: 0, // 0: upload, 1: crop, 2: preview & print
     jobId: null,
     pages: [],
     currentPageUid: 0,
@@ -33,44 +34,49 @@
     previewTimer: null,
   };
 
-  // DOM Elements
+  // Screens
+  const uploadScreen = document.getElementById("uploadScreen");
+  const step1Screen = document.getElementById("step1Screen");
+  const step2Screen = document.getElementById("step2Screen");
+
+  // Upload & Header Elements
   const dropZone = document.getElementById("dropZone");
-  const dropTitle = document.getElementById("dropTitle");
   const fileInput = document.getElementById("fileInput");
   const chooseFileBtn = document.getElementById("chooseFileBtn");
-  const pagesSection = document.getElementById("pagesSection");
-  const pagesStrip = document.getElementById("pagesStrip");
-  const pagesCountLabel = document.getElementById("pagesCountLabel");
-  const editorSection = document.getElementById("editorSection");
-  const actionBar = document.getElementById("actionBar");
+  const changePdfBtn = document.getElementById("changePdfBtn");
+  const headerFileName = document.getElementById("headerFileName");
+  const printerBadge = document.getElementById("printerBadge");
+  const printerBadgeText = document.getElementById("printerBadgeText");
+
+  // Step 1 Elements
   const cropImage = document.getElementById("cropImage");
   const autoDetectBtn = document.getElementById("autoDetectBtn");
   const saveProfileForm = document.getElementById("saveProfileForm");
   const newProfileName = document.getElementById("newProfileName");
   const confirmSaveProfileBtn = document.getElementById("confirmSaveProfileBtn");
   const cancelSaveProfileBtn = document.getElementById("cancelSaveProfileBtn");
-  const previewImage = document.getElementById("previewImage");
+  const customProfilesChips = document.getElementById("customProfilesChips");
+  const pagesSection = document.getElementById("pagesSection");
+  const pagesStrip = document.getElementById("pagesStrip");
+  const goStep2Btn = document.getElementById("goStep2Btn");
+
+  // Step 2 Elements
+  const backStep1Btn = document.getElementById("backStep1Btn");
+  const formatDpiBadge = document.getElementById("formatDpiBadge");
   const thermalPaper = document.getElementById("thermalPaper");
-  const previewSizeLabel = document.getElementById("previewSizeLabel");
-  const fitSizeLabel = document.getElementById("fitSizeLabel");
-  const downloadSizeLabel = document.getElementById("downloadSizeLabel");
+  const previewImage = document.getElementById("previewImage");
   const previewLoader = document.getElementById("previewLoader");
   const thresholdSlider = document.getElementById("thresholdSlider");
   const thresholdVal = document.getElementById("thresholdVal");
   const thresholdRow = document.getElementById("thresholdRow");
-  const dpiLabel = document.getElementById("dpiLabel");
-  const printerBadge = document.getElementById("printerBadge");
-  const printerBadgeText = document.getElementById("printerBadgeText");
   const copiesVal = document.getElementById("copiesVal");
   const printBtn = document.getElementById("printBtn");
   const printBtnText = document.getElementById("printBtnText");
   const downloadPdfBtn = document.getElementById("downloadPdfBtn");
-  const customProfilesChips = document.getElementById("customProfilesChips");
   const toastContainer = document.getElementById("toastContainer");
 
   // Modal Elements
   const settingsModal = document.getElementById("settingsModal");
-  const openSettingsBtn = document.getElementById("openSettingsBtn");
   const closeSettingsBtn = document.getElementById("closeSettingsBtn");
   const cancelSettingsBtn = document.getElementById("cancelSettingsBtn");
   const settingsBackdrop = document.getElementById("settingsBackdrop");
@@ -95,9 +101,21 @@
     el.className = `toast ${type}`;
     el.textContent = message;
     toastContainer.appendChild(el);
-    setTimeout(() => {
-      el.remove();
-    }, duration);
+    setTimeout(() => el.remove(), duration);
+  }
+
+  function showStep(stepNumber) {
+    state.step = stepNumber;
+    uploadScreen.classList.toggle("hidden", stepNumber !== 0);
+    step1Screen.classList.toggle("hidden", stepNumber !== 1);
+    step2Screen.classList.toggle("hidden", stepNumber !== 2);
+
+    if (stepNumber === 1 && state.cropper) {
+      setTimeout(() => state.cropper.resize(), 40);
+    }
+    if (stepNumber === 2) {
+      updatePreview();
+    }
   }
 
   function resolveLabelFormat(s = state.settings) {
@@ -118,12 +136,8 @@
   function syncSettingsUI() {
     const s = state.settings;
     const fmt = resolveLabelFormat(s);
-    dpiLabel.textContent = `${s.dpi} DPI`;
-    previewSizeLabel.textContent = fmt.label;
-    fitSizeLabel.textContent = fmt.label;
-    downloadSizeLabel.textContent = fmt.label;
+    formatDpiBadge.textContent = `${fmt.label} • ${s.dpi} DPI`;
     thermalPaper.style.aspectRatio = `${fmt.widthMm} / ${fmt.heightMm}`;
-    thermalPaper.style.width = `min(290px, calc(44vh * ${fmt.widthMm} / ${fmt.heightMm}))`;
 
     printerBadgeText.textContent =
       s.print_method === "cups"
@@ -182,15 +196,14 @@
     document.querySelectorAll("#rotationControls .seg-btn").forEach((b) => {
       b.classList.toggle("active", Number(b.dataset.rot) === rot);
     });
-    schedulePreview();
+    if (state.step === 2) {
+      schedulePreview();
+    }
   }
 
   function applyNormalizedCrop(norm) {
     state.crop = norm;
-    if (!state.cropper) {
-      schedulePreview();
-      return;
-    }
+    if (!state.cropper) return;
     const imgData = state.cropper.getImageData();
     if (!imgData || !imgData.naturalWidth) return;
     state.cropper.setData({
@@ -199,7 +212,6 @@
       width: norm.width * imgData.naturalWidth,
       height: norm.height * imgData.naturalHeight,
     });
-    schedulePreview();
   }
 
   function readCropFromCropper() {
@@ -216,8 +228,9 @@
   }
 
   function schedulePreview() {
+    if (state.step !== 2) return;
     clearTimeout(state.previewTimer);
-    state.previewTimer = setTimeout(updatePreview, 180);
+    state.previewTimer = setTimeout(updatePreview, 160);
   }
 
   function buildRenderPayload() {
@@ -287,7 +300,6 @@
         cropend() {
           clearActivePreset();
           readCropFromCropper();
-          schedulePreview();
         },
       });
       await runAutoCrop();
@@ -317,7 +329,6 @@
       return;
     }
     pagesSection.classList.remove("hidden");
-    pagesCountLabel.textContent = `${state.pages.length} pages`;
     state.pages.forEach((p, idx) => {
       const btn = document.createElement("button");
       btn.type = "button";
@@ -330,10 +341,7 @@
       img.src = `/api/jobs/${state.jobId}/pages/${p.page_uid}/thumb`;
 
       const label = document.createElement("span");
-      label.textContent =
-        p.total_pages_in_file > 1
-          ? `p.${p.page_index + 1} · ${p.filename}`
-          : `${idx + 1}. ${p.filename}`;
+      label.textContent = `p.${idx + 1}`;
 
       btn.appendChild(img);
       btn.appendChild(label);
@@ -345,17 +353,14 @@
   async function loadJob(meta) {
     state.jobId = meta.job_id;
     state.pages = meta.pages || [];
-    dropZone.classList.add("compact");
     if (state.pages.length > 0) {
       const firstFile = state.pages[0].filename;
-      dropTitle.textContent =
+      headerFileName.textContent =
         state.pages.length === 1
           ? firstFile
-          : `${firstFile} (${state.pages.length} pages)`;
+          : `${firstFile} (${state.pages.length} p.)`;
     }
-    chooseFileBtn.textContent = "Changer PDF";
-    editorSection.classList.remove("hidden");
-    actionBar.classList.remove("hidden");
+    showStep(1);
     renderPagesStrip();
     if (state.pages.length > 0) {
       await loadPage(state.pages[0].page_uid);
@@ -379,7 +384,6 @@
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || "Échec de l'import PDF");
       await loadJob(data);
-      showToast(`${data.pages.length} page(s) chargée(s).`, "ok", 2500);
     } catch (err) {
       showToast(err.message, "err");
     }
@@ -390,6 +394,7 @@
     e.stopPropagation();
     fileInput.click();
   });
+  changePdfBtn.addEventListener("click", () => fileInput.click());
   dropZone.addEventListener("click", () => fileInput.click());
   fileInput.addEventListener("change", () => {
     if (fileInput.files.length) uploadFiles(fileInput.files);
@@ -406,13 +411,22 @@
     uploadFiles(e.dataTransfer.files);
   });
 
-  // Prominent Auto-Detect button below cropper
+  // Step Navigation
+  goStep2Btn.addEventListener("click", () => {
+    readCropFromCropper();
+    showStep(2);
+  });
+  backStep1Btn.addEventListener("click", () => {
+    showStep(1);
+  });
+
+  // Auto-Detect
   autoDetectBtn.addEventListener("click", () => {
     clearActivePreset();
     runAutoCrop();
   });
 
-  // Preset buttons ("Tailles de rognage")
+  // Preset buttons
   document.getElementById("presetsBar").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-preset]");
     if (!btn) return;
@@ -433,104 +447,13 @@
     setRotation(Number(btn.dataset.rot));
   });
 
-  // B&W Mode
-  document.getElementById("bwModeControls").addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-mode]");
-    if (!btn) return;
-    state.bwMode = btn.dataset.mode;
-    document.querySelectorAll("#bwModeControls .seg-btn").forEach((b) => {
-      b.classList.toggle("active", b.dataset.mode === state.bwMode);
-    });
-    thresholdRow.classList.toggle("hidden", state.bwMode === "dither");
-    schedulePreview();
-  });
-
-  // Fit Mode
-  document.getElementById("fitModeControls").addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-fit]");
-    if (!btn) return;
-    state.fitMode = btn.dataset.fit;
-    document.querySelectorAll("#fitModeControls .seg-btn").forEach((b) => {
-      b.classList.toggle("active", b.dataset.fit === state.fitMode);
-    });
-    schedulePreview();
-  });
-
-  // Threshold slider
-  thresholdSlider.addEventListener("input", () => {
-    state.threshold = Number(thresholdSlider.value);
-    thresholdVal.textContent = String(state.threshold);
-    schedulePreview();
-  });
-
-  // Copies stepper
-  document.getElementById("copiesMinus").addEventListener("click", () => {
-    state.copies = Math.max(1, state.copies - 1);
-    copiesVal.textContent = String(state.copies);
-  });
-  document.getElementById("copiesPlus").addEventListener("click", () => {
-    state.copies = Math.min(50, state.copies + 1);
-    copiesVal.textContent = String(state.copies);
-  });
-
-  // Print
-  printBtn.addEventListener("click", async () => {
-    if (!state.jobId) return;
-    readCropFromCropper();
-    printBtn.disabled = true;
-    printBtnText.textContent = "Envoi…";
-    try {
-      const res = await fetch("/api/print", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(buildRenderPayload()),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || "Erreur d'impression");
-      showToast(data.message, "ok", 4500);
-    } catch (err) {
-      showToast(err.message, "err", 7000);
-    } finally {
-      printBtn.disabled = false;
-      printBtnText.textContent = "Imprimer";
-    }
-  });
-
-  // Download 10x15 PDF
-  downloadPdfBtn.addEventListener("click", async () => {
-    if (!state.jobId) return;
-    readCropFromCropper();
-    try {
-      const res = await fetch("/api/download-pdf", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(buildRenderPayload()),
-      });
-      if (!res.ok) throw new Error("Échec de génération du PDF 10×15.");
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const fmt = resolveLabelFormat();
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `etiquette-${fmt.slug}.pdf`;
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch (err) {
-      showToast(err.message, "err");
-    }
-  });
-
-  // Save custom crop frame (inline form)
+  // Save custom crop frame (inline)
   document.getElementById("saveProfileBtn").addEventListener("click", () => {
     saveProfileForm.classList.remove("hidden");
     newProfileName.value = "";
     newProfileName.focus();
   });
-
-  cancelSaveProfileBtn.addEventListener("click", () => {
-    saveProfileForm.classList.add("hidden");
-  });
-
+  cancelSaveProfileBtn.addEventListener("click", () => saveProfileForm.classList.add("hidden"));
   confirmSaveProfileBtn.addEventListener("click", async () => {
     const name = newProfileName.value.trim();
     if (!name) {
@@ -561,7 +484,88 @@
     }
   });
 
-  // Settings modal logic
+  // Step 2 Controls: B&W Mode, Fit Mode, Threshold, Copies
+  document.getElementById("bwModeControls").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-mode]");
+    if (!btn) return;
+    state.bwMode = btn.dataset.mode;
+    document.querySelectorAll("#bwModeControls .seg-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.mode === state.bwMode);
+    });
+    thresholdRow.classList.toggle("hidden", state.bwMode === "dither");
+    schedulePreview();
+  });
+
+  document.getElementById("fitModeControls").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-fit]");
+    if (!btn) return;
+    state.fitMode = btn.dataset.fit;
+    document.querySelectorAll("#fitModeControls .seg-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.fit === state.fitMode);
+    });
+    schedulePreview();
+  });
+
+  thresholdSlider.addEventListener("input", () => {
+    state.threshold = Number(thresholdSlider.value);
+    thresholdVal.textContent = String(state.threshold);
+    schedulePreview();
+  });
+
+  document.getElementById("copiesMinus").addEventListener("click", () => {
+    state.copies = Math.max(1, state.copies - 1);
+    copiesVal.textContent = String(state.copies);
+  });
+  document.getElementById("copiesPlus").addEventListener("click", () => {
+    state.copies = Math.min(50, state.copies + 1);
+    copiesVal.textContent = String(state.copies);
+  });
+
+  // Print & Download
+  printBtn.addEventListener("click", async () => {
+    if (!state.jobId) return;
+    printBtn.disabled = true;
+    printBtnText.textContent = "Envoi…";
+    try {
+      const res = await fetch("/api/print", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(buildRenderPayload()),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Erreur d'impression");
+      showToast(data.message, "ok", 4500);
+    } catch (err) {
+      showToast(err.message, "err", 7000);
+    } finally {
+      printBtn.disabled = false;
+      printBtnText.textContent = "Imprimer";
+    }
+  });
+
+  downloadPdfBtn.addEventListener("click", async () => {
+    if (!state.jobId) return;
+    try {
+      const res = await fetch("/api/download-pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(buildRenderPayload()),
+      });
+      if (!res.ok) throw new Error("Échec de génération du PDF.");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const fmt = resolveLabelFormat();
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `etiquette-${fmt.slug}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      showToast(err.message, "err");
+    }
+  });
+
+  // Settings Modal
   function toggleMethodFields() {
     const isCups = cfgPrintMethod.value === "cups";
     zplFields.classList.toggle("hidden", isCups);
@@ -636,7 +640,9 @@
     settingsModal.classList.add("hidden");
   }
 
-  openSettingsBtn.addEventListener("click", openSettings);
+  document.querySelectorAll(".open-settings-btn").forEach((btn) => {
+    btn.addEventListener("click", openSettings);
+  });
   printerBadge.addEventListener("click", openSettings);
   closeSettingsBtn.addEventListener("click", closeSettings);
   cancelSettingsBtn.addEventListener("click", closeSettings);
@@ -753,7 +759,7 @@
       state.fitMode = state.settings.fit_mode;
       syncSettingsUI();
       closeSettings();
-      schedulePreview();
+      if (state.step === 2) updatePreview();
       showToast("Paramètres enregistrés.", "ok");
     } catch (err) {
       showToast(err.message, "err");
@@ -767,6 +773,7 @@
 
   async function init() {
     syncSettingsUI();
+    showStep(0);
     if (window.__SHARE_ERROR__) {
       showToast("Le fichier partagé n'est pas un PDF valide.", "err");
       window.history.replaceState({}, "", "/");

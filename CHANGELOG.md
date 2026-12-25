@@ -2,6 +2,13 @@
 
 Toutes les modifications notables de **LabelPrint** sont documentées dans ce fichier.
 
+## [1.4.0] - 2026-12-25
+
+### Modifié
+- **Refonte plein écran mobile en 2 étapes (`100dvh`, sans défilement vertical)** :
+  - **Étape 1 (Rognage & Modèles prédéfinis)** : en-tête compact (nom du fichier + « Changer PDF » + Paramètres), zone centrale `flex: 1` avec Cropper.js (marge interne `20px` + 4 poignées rondes), bouton « Détection automatique » intégré, et barre basse regroupant modèles prédéfinis (Vinted, Mondial Relay, Colissimo, Chronopost, cadres perso, formats génériques), rotation compacte et bouton **« Suivant : Aperçu › »**.
+  - **Étape 2 (Aperçu & Impression)** : remplace l'écran précédent dans `100dvh` avec en-tête compact (« ‹ Retour » + badge format/DPI), aperçu N&B centré (`object-fit: contain`), choix du rendu (`Net (Codes-barres)` / `Tramage`), sélecteur de copies, bouton `PDF` et bouton principal `Imprimer`.
+
 ## [1.3.0] - 2026-12-25
 
 ### Ajouté
