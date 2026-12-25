@@ -34,7 +34,7 @@ Application web auto-hébergée (Docker + Docker Compose) pour rogner vos étiqu
 
 4. Ouvrez l'interface dans votre navigateur :
    ```text
-   http://<IP-DU-SERVEUR>:8080
+   http://<IP-DU-SERVEUR>:8085
    ```
 
 Les paramètres et profils personnalisés sont persistés dans `./data/config.json`.
