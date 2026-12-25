@@ -6,9 +6,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# cups-client provides `lp` and `lpstat` for optional USB/CUPS printing
+# cups-client provides `lp` and `lpstat` for optional USB/CUPS printing; git enables 1-click updates
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends cups-client \
+    && apt-get install -y --no-install-recommends cups-client git \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .

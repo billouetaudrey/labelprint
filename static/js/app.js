@@ -750,9 +750,69 @@
         cl.textContent = data.changelog;
         updateStatusBox.appendChild(cl);
       }
+
+      const applyBtn = document.createElement("button");
+      applyBtn.type = "button";
+      applyBtn.className = "btn btn-primary btn-sm update-apply-btn";
+      applyBtn.textContent = "Mettre à jour maintenant";
+      applyBtn.addEventListener("click", () => applyUpdateNow(data.latest_version, applyBtn));
+      updateStatusBox.appendChild(applyBtn);
     } else {
       updateStatusBox.classList.add("ok");
       updateStatusBox.textContent = `Vous êtes à jour (v${data.current_version}).`;
+    }
+  }
+
+  async function waitForServerRestart() {
+    const deadline = Date.now() + 45000;
+    await new Promise((r) => setTimeout(r, 2200));
+    while (Date.now() < deadline) {
+      try {
+        const res = await fetch("/api/health", { cache: "no-store" });
+        if (res.ok) {
+          window.location.reload();
+          return;
+        }
+      } catch (_) {
+        // Server is still restarting
+      }
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+    showToast("Le redémarrage prend plus de temps que prévu. Rechargez la page manuellement.", "err", 6000);
+  }
+
+  async function applyUpdateNow(targetVersion, btn) {
+    if (!window.confirm(`Mettre à jour LabelPrint vers v${targetVersion} et redémarrer le serveur ?`)) {
+      return;
+    }
+    btn.disabled = true;
+    checkUpdateBtn.disabled = true;
+    btn.textContent = "Mise à jour en cours, redémarrage…";
+    try {
+      const res = await fetch("/api/apply-update", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.detail || "Échec de la mise à jour.");
+      }
+      if (!data.restarting) {
+        updateStatusBox.classList.remove("err");
+        updateStatusBox.classList.add("ok");
+        updateStatusBox.textContent = data.message;
+        btn.disabled = false;
+        checkUpdateBtn.disabled = false;
+        return;
+      }
+      updateStatusBox.classList.remove("err");
+      updateStatusBox.classList.add("ok");
+      updateStatusBox.textContent = "Mise à jour en cours, redémarrage…";
+      await waitForServerRestart();
+    } catch (err) {
+      updateStatusBox.classList.remove("ok");
+      updateStatusBox.classList.add("err");
+      updateStatusBox.textContent = err.message;
+      btn.disabled = false;
+      btn.textContent = "Mettre à jour maintenant";
+      checkUpdateBtn.disabled = false;
     }
   }
 

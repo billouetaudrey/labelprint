@@ -2,6 +2,14 @@
 
 Toutes les modifications notables de **LabelPrint** sont documentées dans ce fichier.
 
+## [1.9.0] - 2026-12-25
+
+### Ajouté
+- **Mise à jour en un clic depuis l'interface web (`POST /api/apply-update`)** :
+  - Bouton **« Mettre à jour maintenant »** dans **Paramètres > Mise à jour** lorsqu'une nouvelle version est détectée, avec confirmation, état de chargement et rechargement automatique de la page dès que `/api/health` répond.
+  - Exécution de `git fetch origin main` + `git reset --hard origin/main` et redémarrage propre du serveur (`SIGTERM` + `restart: unless-stopped`), avec gestion explicite des erreurs (`.git` absent, permissions, conflit).
+  - Ajout de `git` dans le `Dockerfile` et documentation du montage `.:/app` dans `docker-compose.yml` et `README.md`.
+
 ## [1.8.1] - 2026-12-25
 
 ### Corrigé

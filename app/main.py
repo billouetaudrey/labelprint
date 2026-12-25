@@ -6,6 +6,7 @@ import asyncio
 import json
 import os
 import shutil
+import signal
 import time
 from pathlib import Path
 from typing import Literal
@@ -55,7 +56,7 @@ from app.printer import (
     test_cups_printer,
     test_tcp_connection,
 )
-from app.updater import check_for_updates
+from app.updater import UpdateApplyError, apply_github_update, check_for_updates
 
 APP_DIR = Path(__file__).resolve().parent
 BASE_DIR = APP_DIR.parent
@@ -545,6 +546,25 @@ async def discover_printers_endpoint():
 async def check_update_endpoint(force: bool = False):
     """Check GitHub for a newer LabelPrint version (cached 1h)."""
     return await asyncio.to_thread(check_for_updates, force)
+
+
+async def _delayed_restart() -> None:
+    """Exit process cleanly after 1s so Docker `restart: unless-stopped` relaunches it."""
+    await asyncio.sleep(1.0)
+    os.kill(os.getpid(), signal.SIGTERM)
+
+
+@app.post("/api/apply-update")
+async def apply_update_endpoint():
+    """Pull latest code from GitHub and trigger a clean server restart."""
+    try:
+        result = await asyncio.to_thread(apply_github_update)
+    except UpdateApplyError as exc:
+        return JSONResponse(status_code=400, content={"detail": str(exc)})
+
+    if result.get("restarting"):
+        asyncio.create_task(_delayed_restart())
+    return result
 
 
 @app.post("/api/settings/test-printer")

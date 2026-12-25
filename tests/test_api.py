@@ -50,7 +50,7 @@ def test_health_and_manifest(isolated_env):
     res = client.get("/api/health")
     assert res.status_code == 200
     assert res.json()["status"] == "ok"
-    assert res.json()["version"] == "1.8.1"
+    assert res.json()["version"] == "1.9.0"
 
     res_manifest = client.get("/manifest.json")
     assert res_manifest.status_code == 200
@@ -280,3 +280,34 @@ def test_check_update_endpoint_and_cache(isolated_env, auth_client):
         assert res2.status_code == 200
         assert res2.json()["cached"] is True
         assert fetch_mock.call_count == 1
+
+
+def test_apply_update_endpoint(isolated_env, auth_client, tmp_path, monkeypatch):
+    # Unauthenticated request is rejected
+    anon = TestClient(app)
+    assert anon.post("/api/apply-update").status_code == 401
+
+    from app import updater
+    # Missing .git directory returns clear 400 error
+    monkeypatch.setattr(updater, "BASE_DIR", tmp_path)
+    res_no_git = auth_client.post("/api/apply-update")
+    assert res_no_git.status_code == 400
+    assert ".git" in res_no_git.json()["detail"]
+
+    # With .git present and mocked git commands + update available
+    (tmp_path / ".git").mkdir()
+    fake_info = {"update_available": True, "latest_version": "9.9.9", "error": None}
+    import subprocess
+    ok_proc = subprocess.CompletedProcess(args=["git"], returncode=0, stdout="", stderr="")
+    with (
+        patch("app.updater.check_for_updates", return_value=fake_info),
+        patch("app.updater._run_git", return_value=ok_proc) as git_mock,
+        patch("app.main.asyncio.create_task") as task_mock,
+    ):
+        res_ok = auth_client.post("/api/apply-update")
+        assert res_ok.status_code == 200
+        assert res_ok.json()["restarting"] is True
+        assert git_mock.call_count == 2
+        task_mock.assert_called_once()
+        # Close unawaited coroutine passed to mocked create_task to avoid RuntimeWarning
+        task_mock.call_args[0][0].close()

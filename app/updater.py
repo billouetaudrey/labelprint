@@ -6,6 +6,7 @@ import base64
 import json
 import os
 import re
+import shutil
 import subprocess
 import time
 import urllib.error
@@ -181,3 +182,68 @@ def check_for_updates(force: bool = False) -> dict:
             **base_result,
             "error": f"Impossible de contacter GitHub : {exc}",
         }
+
+
+class UpdateApplyError(Exception):
+    """Raised when applying a git update fails."""
+
+
+def _run_git(args: list[str], timeout: float = 30.0) -> subprocess.CompletedProcess[str]:
+    """Run a git command inside BASE_DIR with safe.directory configured."""
+    return subprocess.run(
+        ["git", "-c", f"safe.directory={BASE_DIR}", *args],
+        cwd=str(BASE_DIR),
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+    )
+
+
+def apply_github_update() -> dict:
+    """Fetch origin/main and reset local repository, then signal server restart."""
+    if not shutil.which("git"):
+        raise UpdateApplyError("La commande 'git' est introuvable dans le conteneur.")
+
+    if not (BASE_DIR / ".git").exists():
+        raise UpdateApplyError(
+            "Dossier .git introuvable dans /app. Montez le dépôt (ex: .:/app) dans "
+            "docker-compose.yml pour activer la mise à jour en un clic."
+        )
+
+    info = check_for_updates(force=True)
+    if info.get("error"):
+        raise UpdateApplyError(str(info["error"]))
+
+    if not info.get("update_available"):
+        return {
+            "status": "up_to_date",
+            "message": f"L'application est déjà à jour (v{APP_VERSION}).",
+            "restarting": False,
+        }
+
+    try:
+        fetch_res = _run_git(["fetch", "origin", "main"], timeout=30.0)
+        if fetch_res.returncode != 0:
+            err = (fetch_res.stderr or fetch_res.stdout or "Erreur git fetch").strip()
+            raise UpdateApplyError(f"Échec de git fetch : {err}")
+
+        reset_res = _run_git(["reset", "--hard", "origin/main"], timeout=15.0)
+        if reset_res.returncode != 0:
+            err = (reset_res.stderr or reset_res.stdout or "Erreur git reset").strip()
+            raise UpdateApplyError(f"Échec de git reset : {err}")
+    except PermissionError as exc:
+        raise UpdateApplyError(f"Permissions insuffisantes pour mettre à jour : {exc}") from exc
+    except subprocess.TimeoutExpired as exc:
+        raise UpdateApplyError("Délai dépassé lors de la synchronisation avec GitHub.") from exc
+    except OSError as exc:
+        raise UpdateApplyError(f"Erreur système lors de la mise à jour : {exc}") from exc
+
+    _update_cache["data"] = None
+    _update_cache["timestamp"] = 0.0
+
+    return {
+        "status": "ok",
+        "message": f"Mise à jour vers v{info.get('latest_version')} appliquée. Redémarrage…",
+        "restarting": True,
+        "target_version": info.get("latest_version"),
+    }

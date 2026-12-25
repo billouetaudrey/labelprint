@@ -23,5 +23,7 @@ services:
       # - CUPS_SERVER=/var/run/cups/cups.sock
     volumes:
       - ./data:/data
+      # Décommentez pour activer la mise à jour en 1 clic depuis l'interface web :
+      # - .:/app
       # Décommentez pour imprimer en USB via le démon CUPS du serveur hôte :
       # - /var/run/cups/cups.sock:/var/run/cups/cups.sock

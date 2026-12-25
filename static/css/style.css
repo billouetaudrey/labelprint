@@ -903,6 +903,11 @@ html, body {
   opacity: 0.9;
 }
 
+.update-apply-btn {
+  margin-top: 10px;
+  width: 100%;
+}
+
 /* Login page */
 .login-screen {
   width: 100%;

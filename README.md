@@ -50,6 +50,17 @@ Le bouton **« Rechercher des imprimantes »** dans les paramètres scanne le so
 > [!TIP]
 > Par défaut, Docker utilise un réseau *bridge* isolé du LAN. Pour que le scan réseau atteigne votre réseau local, décommentez `network_mode: host` dans `docker-compose.yml` (et commentez la section `ports:`, l'interface restera accessible sur le port `8085`).
 
+### Mise à jour en un clic depuis l'interface web
+
+Dans **Paramètres > Mise à jour**, si une nouvelle version est disponible sur GitHub, le bouton **« Mettre à jour maintenant »** exécute `git fetch` + `git reset --hard origin/main` puis redémarre le conteneur (`restart: unless-stopped`).
+
+Pour que le conteneur ait accès au dépôt `.git`, décommentez la ligne suivante dans `docker-compose.yml` :
+```yaml
+volumes:
+  - ./data:/data
+  - .:/app
+```
+
 ---
 
 ## Impression USB via CUPS (optionnel)
