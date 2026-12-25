@@ -779,13 +779,17 @@
   async function init() {
     syncSettingsUI();
     showStep(0);
-    if (window.__SHARE_ERROR__) {
+    const params = new URLSearchParams(window.location.search);
+    const sharedJobId = window.__SHARED_JOB_ID__ || params.get("shared_id") || params.get("shared");
+    const shareError = window.__SHARE_ERROR__ || params.get("share_error");
+
+    if (shareError) {
       showToast("Le fichier partagé n'est pas un PDF valide.", "err");
       window.history.replaceState({}, "", "/");
     }
-    if (window.__SHARED_JOB_ID__) {
+    if (sharedJobId) {
       try {
-        const res = await fetch(`/api/jobs/${window.__SHARED_JOB_ID__}`);
+        const res = await fetch(`/api/jobs/${sharedJobId}`);
         if (res.ok) {
           const meta = await res.json();
           await loadJob(meta);

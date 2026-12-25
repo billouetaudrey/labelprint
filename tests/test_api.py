@@ -50,11 +50,18 @@ def test_health_and_manifest(isolated_env):
     res = client.get("/api/health")
     assert res.status_code == 200
     assert res.json()["status"] == "ok"
-    assert res.json()["version"] == "1.6.0"
+    assert res.json()["version"] == "1.7.0"
 
     res_manifest = client.get("/manifest.json")
     assert res_manifest.status_code == 200
-    assert res_manifest.json()["share_target"]["action"] == "/share-target"
+    m = res_manifest.json()
+    assert m["name"] == "LabelPrint"
+    assert m["share_target"]["action"] == "/share-target"
+    assert m["share_target"]["params"]["files"][0]["name"] == "file"
+    assert m["file_handlers"][0]["accept"]["application/pdf"] == [".pdf"]
+
+    res_sw = client.get("/sw.js")
+    assert res_sw.status_code == 200
 
 
 def test_auth_protection_login_and_logout(isolated_env):
@@ -187,33 +194,46 @@ def test_upload_preview_download_and_print_flow(auth_client):
 
 
 def test_share_target_preserves_pdf_across_login(isolated_env):
-    client = TestClient(app)
+    client = TestClient(app, base_url="https://testserver")
     pdf_bytes = _make_pdf_bytes(pages=1)
 
     res = client.post(
         "/share-target",
-        files=[("files", ("vinted.pdf", pdf_bytes, "application/pdf"))],
+        files=[("file", ("vinted.pdf", pdf_bytes, "application/pdf"))],
         follow_redirects=False,
     )
     assert res.status_code == 303
     location = res.headers["location"]
-    assert location.startswith("/login?next=%2F%3Fshared%3D")
+    assert location.startswith("/login?next=%2F%3Fshared_id%3D")
 
-    # Log in with the preserved next target
+    # Log in behind HTTPS reverse proxy with the preserved next target
     next_param = location.split("next=")[1]
     from urllib.parse import unquote
     res_login = client.post(
         "/login",
-        data={"username": "admin", "password": "super-secret-pass", "next": unquote(next_param)},
+        data={"username": "admin", "password": "super-secret-pass", "next": unquote(next_param), "remember": "true"},
+        headers={"X-Forwarded-Proto": "https"},
         follow_redirects=False,
     )
     assert res_login.status_code == 303
-    assert res_login.headers["location"].startswith("/?shared=")
-    job_id = res_login.headers["location"].split("shared=")[1]
+    assert "Secure" in res_login.headers.get("set-cookie", "")
+    assert res_login.headers["location"].startswith("/?shared_id=")
+    job_id = res_login.headers["location"].split("shared_id=")[1]
 
     res_job = client.get(f"/api/jobs/{job_id}")
     assert res_job.status_code == 200
     assert len(res_job.json()["pages"]) == 1
+
+
+def test_share_target_authenticated_direct_redirect(auth_client):
+    pdf_bytes = _make_pdf_bytes(pages=1)
+    res = auth_client.post(
+        "/share-target",
+        files=[("file", ("colissimo.pdf", pdf_bytes, "application/pdf"))],
+        follow_redirects=False,
+    )
+    assert res.status_code == 303
+    assert res.headers["location"].startswith("/?shared_id=")
 
 
 def test_discover_printers_endpoint(auth_client):

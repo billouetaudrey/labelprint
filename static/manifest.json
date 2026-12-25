@@ -1,7 +1,7 @@
 {
-  "name": "LabelPrint - Étiquettes Zebra",
+  "name": "LabelPrint",
   "short_name": "LabelPrint",
-  "description": "Rognez vos étiquettes PDF A4 en 10x15 cm et imprimez directement sur Zebra.",
+  "description": "Rognez vos étiquettes PDF A4 et imprimez directement sur Zebra.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -39,10 +39,18 @@
       "url": "url",
       "files": [
         {
-          "name": "files",
+          "name": "file",
           "accept": ["application/pdf", ".pdf"]
         }
       ]
     }
-  }
+  },
+  "file_handlers": [
+    {
+      "action": "/",
+      "accept": {
+        "application/pdf": [".pdf"]
+      }
+    }
+  ]
 }

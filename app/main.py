@@ -306,7 +306,12 @@ async def logout():
 
 
 @app.get("/", response_class=HTMLResponse)
-async def index(request: Request, shared: str | None = None, share_error: str | None = None):
+async def index(
+    request: Request,
+    shared_id: str | None = None,
+    shared: str | None = None,
+    share_error: str | None = None,
+):
     """Serve the main mobile-first LabelPrint web interface."""
     settings = load_settings()
     return templates.TemplateResponse(
@@ -315,7 +320,7 @@ async def index(request: Request, shared: str | None = None, share_error: str | 
         {
             "app_version": APP_VERSION,
             "settings_json": settings.model_dump_json(),
-            "shared_job_id": shared or "",
+            "shared_job_id": shared_id or shared or "",
             "share_error": share_error or "",
             "auth_enabled": is_auth_enabled(),
         },
@@ -343,6 +348,7 @@ async def health():
 @app.post("/share-target")
 async def share_target(
     request: Request,
+    file: list[UploadFile] = File(default=[]),
     files: list[UploadFile] = File(default=[]),
     title: str = Form(default=""),
     text: str = Form(default=""),
@@ -350,9 +356,10 @@ async def share_target(
 ):
     """Receive PDF files shared from Android/PWA Web Share Target API."""
     is_authed = get_authenticated_user(request) is not None
+    incoming = [*file, *files]
     try:
-        meta = await _create_job_from_uploads(files)
-        dest = f"/?shared={meta['job_id']}"
+        meta = await _create_job_from_uploads(incoming)
+        dest = f"/?shared_id={meta['job_id']}"
     except HTTPException:
         dest = "/?share_error=invalid_pdf"
 

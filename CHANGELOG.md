@@ -2,6 +2,15 @@
 
 Toutes les modifications notables de **LabelPrint** sont documentées dans ce fichier.
 
+## [1.7.0] - 2026-12-25
+
+### Amélioré
+- **PWA & Web Share Target Android (compatible Auth & HTTPS)** :
+  - Ajout de `file_handlers` pour `.pdf` (`application/pdf`) dans `static/manifest.json` et normalisation du champ `share_target` (`file`).
+  - `static/sw.js` : exclusion explicite de `/share-target`, `/login`, `/logout` et `/api/*` du cache, mise en cache limitée aux assets `/static/*`.
+  - `POST /share-target` : accepte `file` et `files`, redirige en `303` vers `/?shared_id=<uuid>` si connecté ou `/login?next=/?shared_id=<uuid>` sinon, et ouvre directement l'étape 1 (Rognage) avec nettoyage d'URL via `history.replaceState`.
+  - Ajout de `--proxy-headers --forwarded-allow-ips *` dans le `Dockerfile` pour préserver `X-Forwarded-Proto: https` derrière un reverse proxy HTTPS (`Secure` + `SameSite=Lax` + redirections `303`).
+
 ## [1.6.0] - 2026-12-25
 
 ### Ajouté
