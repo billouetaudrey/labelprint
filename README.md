@@ -44,7 +44,7 @@ Les paramètres et profils personnalisés sont persistés dans `./data/config.js
 Le bouton **« Rechercher des imprimantes »** dans les paramètres scanne le sous-réseau `/24` sur le port TCP `9100` (avec requête ZPL `~HI` pour identifier le modèle Zebra) ainsi que les imprimantes CUPS.
 
 > [!TIP]
-> Par défaut, Docker utilise un réseau *bridge* isolé du LAN. Pour que le scan réseau atteigne votre réseau local, décommentez `network_mode: host` dans `docker-compose.yml` (et commentez la section `ports:`, l'interface sera alors sur le port `8000`).
+> Par défaut, Docker utilise un réseau *bridge* isolé du LAN. Pour que le scan réseau atteigne votre réseau local, décommentez `network_mode: host` dans `docker-compose.yml` (et commentez la section `ports:`, l'interface restera accessible sur le port `8085`).
 
 ---
 
