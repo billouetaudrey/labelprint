@@ -39,6 +39,13 @@ Application web auto-hébergée (Docker + Docker Compose) pour rogner vos étiqu
 
 Les paramètres et profils personnalisés sont persistés dans `./data/config.json`.
 
+### Découverte automatique d'imprimantes sur le réseau local
+
+Le bouton **« Rechercher des imprimantes »** dans les paramètres scanne le sous-réseau `/24` sur le port TCP `9100` (avec requête ZPL `~HI` pour identifier le modèle Zebra) ainsi que les imprimantes CUPS.
+
+> [!TIP]
+> Par défaut, Docker utilise un réseau *bridge* isolé du LAN. Pour que le scan réseau atteigne votre réseau local, décommentez `network_mode: host` dans `docker-compose.yml` (et commentez la section `ports:`, l'interface sera alors sur le port `8000`).
+
 ---
 
 ## Impression USB via CUPS (optionnel)

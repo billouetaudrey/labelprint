@@ -2,11 +2,14 @@
   "use strict";
 
   const PRESETS = {
-    full: { x: 0, y: 0, width: 1, height: 1 },
-    top_half: { x: 0, y: 0, width: 1, height: 0.5 },
-    bottom_half: { x: 0, y: 0.5, width: 1, height: 0.5 },
-    top_left: { x: 0, y: 0, width: 0.5, height: 0.5 },
-    top_right: { x: 0.5, y: 0, width: 0.5, height: 0.5 },
+    full: { x: 0, y: 0, width: 1, height: 1, rotation: 0 },
+    top_half: { x: 0, y: 0, width: 1, height: 0.5, rotation: 0 },
+    bottom_half: { x: 0, y: 0.5, width: 1, height: 0.5, rotation: 0 },
+    top_left: { x: 0, y: 0, width: 0.5, height: 0.5, rotation: 0 },
+    colissimo: { x: 0.03, y: 0.03, width: 0.47, height: 0.48, rotation: 0 },
+    mondial_relay: { x: 0.03, y: 0.04, width: 0.94, height: 0.45, rotation: 90 },
+    vinted: { x: 0.03, y: 0.03, width: 0.47, height: 0.47, rotation: 0 },
+    chronopost: { x: 0.03, y: 0.03, width: 0.94, height: 0.48, rotation: 90 },
   };
 
   const state = {
@@ -28,10 +31,17 @@
   const dropZone = document.getElementById("dropZone");
   const fileInput = document.getElementById("fileInput");
   const chooseFileBtn = document.getElementById("chooseFileBtn");
+  const pagesSection = document.getElementById("pagesSection");
   const pagesStrip = document.getElementById("pagesStrip");
+  const pagesCountLabel = document.getElementById("pagesCountLabel");
   const editorSection = document.getElementById("editorSection");
   const actionBar = document.getElementById("actionBar");
   const cropImage = document.getElementById("cropImage");
+  const autoDetectBtn = document.getElementById("autoDetectBtn");
+  const saveProfileForm = document.getElementById("saveProfileForm");
+  const newProfileName = document.getElementById("newProfileName");
+  const confirmSaveProfileBtn = document.getElementById("confirmSaveProfileBtn");
+  const cancelSaveProfileBtn = document.getElementById("cancelSaveProfileBtn");
   const previewImage = document.getElementById("previewImage");
   const previewLoader = document.getElementById("previewLoader");
   const thresholdSlider = document.getElementById("thresholdSlider");
@@ -57,6 +67,8 @@
   const cfgPrintMethod = document.getElementById("cfgPrintMethod");
   const zplFields = document.getElementById("zplFields");
   const cupsFields = document.getElementById("cupsFields");
+  const discoverPrintersBtn = document.getElementById("discoverPrintersBtn");
+  const discoveredPrintersList = document.getElementById("discoveredPrintersList");
   const testPrinterBtn = document.getElementById("testPrinterBtn");
   const testResult = document.getElementById("testResult");
   const profilesList = document.getElementById("profilesList");
@@ -89,15 +101,34 @@
   function renderCustomProfileChips() {
     customProfilesChips.innerHTML = "";
     (state.settings.custom_profiles || []).forEach((prof) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "chip";
-      btn.textContent = prof.name;
-      btn.addEventListener("click", () => {
+      const chip = document.createElement("div");
+      chip.className = "chip";
+
+      const applyBtn = document.createElement("span");
+      applyBtn.textContent = prof.name;
+      applyBtn.addEventListener("click", () => {
         applyNormalizedCrop({ x: prof.x, y: prof.y, width: prof.width, height: prof.height });
         setRotation(prof.rotation || 0);
       });
-      customProfilesChips.appendChild(btn);
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "chip-del";
+      delBtn.title = "Supprimer ce cadre";
+      delBtn.textContent = "×";
+      delBtn.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        const res = await fetch(`/api/settings/profiles/${prof.id}`, { method: "DELETE" });
+        if (res.ok) {
+          state.settings = await res.json();
+          syncSettingsUI();
+          showToast(`Cadre « ${prof.name} » supprimé.`, "ok", 2500);
+        }
+      });
+
+      chip.appendChild(applyBtn);
+      chip.appendChild(delBtn);
+      customProfilesChips.appendChild(chip);
     });
   }
 
@@ -187,7 +218,7 @@
 
   async function loadPage(pageUid) {
     state.currentPageUid = pageUid;
-    document.querySelectorAll(".page-tab").forEach((el) => {
+    document.querySelectorAll(".page-thumb-btn").forEach((el) => {
       el.classList.toggle("active", Number(el.dataset.uid) === pageUid);
     });
 
@@ -233,19 +264,30 @@
   function renderPagesStrip() {
     pagesStrip.innerHTML = "";
     if (state.pages.length <= 1) {
-      pagesStrip.classList.add("hidden");
+      pagesSection.classList.add("hidden");
       return;
     }
-    pagesStrip.classList.remove("hidden");
+    pagesSection.classList.remove("hidden");
+    pagesCountLabel.textContent = `${state.pages.length} pages`;
     state.pages.forEach((p, idx) => {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "page-tab";
+      btn.className = "page-thumb-btn";
       btn.dataset.uid = p.page_uid;
-      btn.textContent =
+
+      const img = document.createElement("img");
+      img.loading = "lazy";
+      img.alt = `Page ${idx + 1}`;
+      img.src = `/api/jobs/${state.jobId}/pages/${p.page_uid}/thumb`;
+
+      const label = document.createElement("span");
+      label.textContent =
         p.total_pages_in_file > 1
-          ? `${p.filename} (p.${p.page_index + 1})`
+          ? `p.${p.page_index + 1} · ${p.filename}`
           : `${idx + 1}. ${p.filename}`;
+
+      btn.appendChild(img);
+      btn.appendChild(label);
       btn.addEventListener("click", () => loadPage(p.page_uid));
       pagesStrip.appendChild(btn);
     });
@@ -307,15 +349,20 @@
     uploadFiles(e.dataTransfer.files);
   });
 
-  // Preset buttons
+  // Prominent Auto-Detect button below cropper
+  autoDetectBtn.addEventListener("click", () => {
+    runAutoCrop();
+  });
+
+  // Preset buttons ("Tailles de rognage")
   document.getElementById("presetsBar").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-preset]");
     if (!btn) return;
     const key = btn.dataset.preset;
-    if (key === "auto") {
-      runAutoCrop();
-    } else if (PRESETS[key]) {
-      applyNormalizedCrop(PRESETS[key]);
+    if (PRESETS[key]) {
+      const p = PRESETS[key];
+      applyNormalizedCrop({ x: p.x, y: p.y, width: p.width, height: p.height });
+      setRotation(p.rotation || 0);
     }
   });
 
@@ -412,17 +459,30 @@
     }
   });
 
-  // Save custom crop profile
-  document.getElementById("saveProfileBtn").addEventListener("click", async () => {
-    const name = window.prompt("Nom du profil de rognage (ex: Vinted Mondial Relay) :");
-    if (!name || !name.trim()) return;
+  // Save custom crop frame (inline form)
+  document.getElementById("saveProfileBtn").addEventListener("click", () => {
+    saveProfileForm.classList.remove("hidden");
+    newProfileName.value = "";
+    newProfileName.focus();
+  });
+
+  cancelSaveProfileBtn.addEventListener("click", () => {
+    saveProfileForm.classList.add("hidden");
+  });
+
+  confirmSaveProfileBtn.addEventListener("click", async () => {
+    const name = newProfileName.value.trim();
+    if (!name) {
+      showToast("Entrez un nom pour ce cadre.", "err");
+      return;
+    }
     readCropFromCropper();
     try {
       const res = await fetch("/api/settings/profiles", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: name.trim(),
+          name,
           x: state.crop.x,
           y: state.crop.y,
           width: state.crop.width,
@@ -430,10 +490,11 @@
           rotation: state.rotation,
         }),
       });
-      if (!res.ok) throw new Error("Impossible d'enregistrer le profil.");
+      if (!res.ok) throw new Error("Impossible d'enregistrer le cadre.");
       state.settings = await res.json();
       syncSettingsUI();
-      showToast(`Profil « ${name.trim()} » enregistré.`, "ok");
+      saveProfileForm.classList.add("hidden");
+      showToast(`Cadre « ${name} » enregistré.`, "ok");
     } catch (err) {
       showToast(err.message, "err");
     }
@@ -485,6 +546,8 @@
     document.getElementById("cfgBwMode").value = s.default_bw_mode;
     document.getElementById("cfgFitMode").value = s.fit_mode;
     testResult.classList.add("hidden");
+    discoveredPrintersList.classList.add("hidden");
+    discoveredPrintersList.innerHTML = "";
     toggleMethodFields();
     renderProfilesList();
     settingsModal.classList.remove("hidden");
@@ -500,6 +563,58 @@
   cancelSettingsBtn.addEventListener("click", closeSettings);
   settingsBackdrop.addEventListener("click", closeSettings);
   cfgPrintMethod.addEventListener("change", toggleMethodFields);
+
+  discoverPrintersBtn.addEventListener("click", async () => {
+    discoverPrintersBtn.disabled = true;
+    discoverPrintersBtn.textContent = "Recherche en cours…";
+    discoveredPrintersList.classList.remove("hidden");
+    discoveredPrintersList.innerHTML = `<span class="label-inline">Scan TCP 9100 et CUPS…</span>`;
+
+    try {
+      const res = await fetch("/api/printers/discover");
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Erreur lors de la recherche");
+
+      const printers = data.printers || [];
+      discoveredPrintersList.innerHTML = "";
+      if (printers.length === 0) {
+        const msg = data.scanned_subnet
+          ? `Aucune imprimante trouvée sur ${data.scanned_subnet} ni via CUPS.`
+          : "Aucune imprimante trouvée (activez network_mode: host pour scanner le LAN).";
+        discoveredPrintersList.innerHTML = `<span class="label-inline">${msg}</span>`;
+        return;
+      }
+
+      printers.forEach((p) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "discovered-item";
+        const badge = p.type === "cups" ? "CUPS" : "ZPL 9100";
+        btn.innerHTML = `<span>${p.label}</span><span class="discovered-badge">${badge}</span>`;
+        btn.addEventListener("click", () => {
+          if (p.type === "cups") {
+            cfgPrintMethod.value = "cups";
+            document.getElementById("cfgCupsPrinter").value = p.cups_printer;
+          } else {
+            cfgPrintMethod.value = "zpl";
+            document.getElementById("cfgZebraIp").value = p.ip;
+            document.getElementById("cfgZebraPort").value = p.port || 9100;
+            if (p.dpi) {
+              document.getElementById("cfgDpi").value = String(p.dpi);
+            }
+          }
+          toggleMethodFields();
+          showToast(`Imprimante sélectionnée : ${p.label}`, "ok", 2500);
+        });
+        discoveredPrintersList.appendChild(btn);
+      });
+    } catch (err) {
+      discoveredPrintersList.innerHTML = `<span class="label-inline">${err.message}</span>`;
+    } finally {
+      discoverPrintersBtn.disabled = false;
+      discoverPrintersBtn.textContent = "🔍 Rechercher des imprimantes";
+    }
+  });
 
   testPrinterBtn.addEventListener("click", async () => {
     testResult.classList.remove("hidden", "ok", "err");

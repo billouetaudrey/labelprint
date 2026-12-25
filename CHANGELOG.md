@@ -2,6 +2,21 @@
 
 Toutes les modifications notables de **LabelPrint** sont documentées dans ce fichier.
 
+## [1.1.0] - 2026-12-25
+
+### Ajouté
+- **Rognage visuel tactile (style mobile)** :
+  - Zone hors sélection assombrie et cadre sélectionné mis en évidence avec **4 grosses poignées rondes aux coins** adaptées au tactile.
+  - Bouton **« Détection automatique »** proéminent juste sous l'aperçu de recadrage.
+  - Sélecteur de pages en miniatures en bas (**« Pages adjacentes »**) via `/api/jobs/{job_id}/pages/{page_uid}/thumb` pour les PDF multi-pages.
+- **Tailles de rognage & Transporteurs** :
+  - Préréglages 1 clic : *A4 complet*, *Moitié haute*, *Moitié basse*, *Quart H-G*, ainsi que des profils transporteurs (**Colissimo**, **Mondial Relay**, **Vinted**, **Chronopost**).
+  - Sauvegarde inline persistante et suppression directe de cadres personnalisés.
+- **Recherche automatique d'imprimantes** (`GET /api/printers/discover`) :
+  - Scan parallèle du sous-réseau local sur TCP `9100` avec interrogation ZPL `~HI` pour détecter le modèle et la résolution Zebra.
+  - Détection des imprimantes locales via CUPS (`lpstat -p -d`).
+  - Liste cliquable dans les paramètres pour pré-remplir la configuration en 1 clic, avec option `network_mode: host` documentée dans `docker-compose.yml` et `README.md`.
+
 ## [1.0.0] - 2026-12-25
 
 ### Ajouté

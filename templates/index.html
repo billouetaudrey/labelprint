@@ -57,30 +57,45 @@
       </div>
     </section>
 
-    <!-- Sélecteur de pages / fichiers -->
-    <section id="pagesStrip" class="pages-strip hidden" aria-label="Pages importées"></section>
-
     <!-- Éditeur principal -->
     <section id="editorSection" class="editor-grid hidden">
       <!-- Carte Recadrage -->
       <div class="card">
         <div class="card-header">
           <h2>1. Recadrage &amp; Rotation</h2>
-          <button id="saveProfileBtn" class="btn btn-ghost btn-sm" type="button">+ Sauver profil</button>
-        </div>
-
-        <div class="presets-bar" id="presetsBar">
-          <button class="chip" data-preset="auto" type="button">✨ Auto</button>
-          <button class="chip" data-preset="full" type="button">A4 complet</button>
-          <button class="chip" data-preset="top_half" type="button">Moitié haute</button>
-          <button class="chip" data-preset="bottom_half" type="button">Moitié basse</button>
-          <button class="chip" data-preset="top_left" type="button">Quart H-G</button>
-          <button class="chip" data-preset="top_right" type="button">Quart H-D</button>
-          <span id="customProfilesChips" class="custom-chips"></span>
+          <button id="saveProfileBtn" class="btn btn-secondary btn-sm" type="button">+ Sauver cadre</button>
         </div>
 
         <div class="cropper-wrapper">
           <img id="cropImage" alt="Page PDF à recadrer" />
+        </div>
+
+        <!-- Bouton Détection automatique bien visible juste sous l'aperçu -->
+        <button id="autoDetectBtn" class="btn btn-auto-detect" type="button">
+          ✨ Détection automatique
+        </button>
+
+        <!-- Mini-formulaire inline pour sauvegarder un cadre personnalisé -->
+        <div id="saveProfileForm" class="save-profile-inline hidden">
+          <input id="newProfileName" type="text" maxlength="60" placeholder="Nom du cadre (ex: Vinted MR)" />
+          <button id="confirmSaveProfileBtn" class="btn btn-primary btn-sm" type="button">Enregistrer</button>
+          <button id="cancelSaveProfileBtn" class="btn btn-ghost btn-sm" type="button">✕</button>
+        </div>
+
+        <!-- Barre Tailles de rognage (prédéfinis + transporteurs + personnalisés) -->
+        <div class="crop-presets-section">
+          <span class="label-inline">Tailles de rognage :</span>
+          <div class="presets-bar" id="presetsBar">
+            <button class="chip" data-preset="full" type="button">A4 complet</button>
+            <button class="chip" data-preset="top_half" type="button">Moitié haute</button>
+            <button class="chip" data-preset="bottom_half" type="button">Moitié basse</button>
+            <button class="chip" data-preset="top_left" type="button">Quart H-G</button>
+            <button class="chip chip-carrier" data-preset="colissimo" type="button">Colissimo</button>
+            <button class="chip chip-carrier" data-preset="mondial_relay" type="button">Mondial Relay</button>
+            <button class="chip chip-carrier" data-preset="vinted" type="button">Vinted</button>
+            <button class="chip chip-carrier" data-preset="chronopost" type="button">Chronopost</button>
+            <span id="customProfilesChips" class="custom-chips"></span>
+          </div>
         </div>
 
         <div class="rotation-bar">
@@ -133,6 +148,15 @@
           </div>
         </div>
       </div>
+    </section>
+
+    <!-- Sélecteur de pages en miniatures en bas (« Pages adjacentes ») -->
+    <section id="pagesSection" class="card pages-section hidden" aria-label="Pages adjacentes">
+      <div class="card-header">
+        <h2>Pages adjacentes</h2>
+        <span id="pagesCountLabel" class="label-inline"></span>
+      </div>
+      <div id="pagesStrip" class="pages-strip"></div>
     </section>
   </main>
 
@@ -219,7 +243,11 @@
         </div>
 
         <div class="test-conn-box">
-          <button id="testPrinterBtn" class="btn btn-secondary" type="button">Tester la connexion</button>
+          <div class="discovery-actions">
+            <button id="discoverPrintersBtn" class="btn btn-secondary" type="button">🔍 Rechercher des imprimantes</button>
+            <button id="testPrinterBtn" class="btn btn-secondary" type="button">Tester la connexion</button>
+          </div>
+          <div id="discoveredPrintersList" class="discovered-list hidden"></div>
           <div id="testResult" class="test-result hidden"></div>
         </div>
 

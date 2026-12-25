@@ -11,6 +11,9 @@ from PIL import Image
 
 from app.printer import (
     PrinterConnectionError,
+    _discover_cups_printers,
+    _parse_zpl_hi_response,
+    discover_printers,
     image_to_zpl,
     send_cups_pdf,
     send_zpl_tcp,
@@ -68,3 +71,41 @@ def test_send_cups_pdf_success_and_failure():
     with patch("subprocess.run", return_value=err_res):
         with pytest.raises(PrinterConnectionError, match="Printer not found"):
             send_cups_pdf("Zebra_USB", b"%PDF-1.4...", copies=1)
+
+
+def test_parse_zpl_hi_response():
+    model, dpi = _parse_zpl_hi_response(b"\x02GK420d-200dpi,V61.17.16Z,8,2104KB\x03\r\n")
+    assert model == "GK420d-200dpi"
+    assert dpi == 203
+
+    model_300, dpi_300 = _parse_zpl_hi_response(b"ZD420-300dpi,V84.20.21Z")
+    assert model_300 == "ZD420-300dpi"
+    assert dpi_300 == 300
+
+
+def test_discover_printers_network_and_cups():
+    cups_out = (
+        "printer Zebra_LP2844 is idle.  enabled since...\n"
+        "system default destination: Zebra_LP2844\n"
+    )
+    cups_res = subprocess.CompletedProcess(args=["lpstat"], returncode=0, stdout=cups_out, stderr="")
+
+    with (
+        patch("app.printer._get_subnet_hosts", return_value=("192.168.1.0/24", ["192.168.1.10", "192.168.1.45"])),
+        patch(
+            "app.printer._probe_zebra_9100",
+            side_effect=lambda ip, port, timeout: (
+                {"type": "zpl", "ip": ip, "port": 9100, "model": "GK420d", "dpi": 203, "label": f"Zebra GK420d ({ip}:9100)"}
+                if ip == "192.168.1.45"
+                else None
+            ),
+        ),
+        patch("subprocess.run", return_value=cups_res),
+    ):
+        result = discover_printers()
+        assert result["scanned_subnet"] == "192.168.1.0/24"
+        assert result["cups_available"] is True
+        assert len(result["printers"]) == 2
+        assert result["printers"][0]["ip"] == "192.168.1.45"
+        assert result["printers"][1]["cups_printer"] == "Zebra_LP2844"
+        assert result["printers"][1]["is_default"] is True

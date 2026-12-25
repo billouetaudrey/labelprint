@@ -34,7 +34,7 @@ def test_health_and_manifest(isolated_env):
     res = client.get("/api/health")
     assert res.status_code == 200
     assert res.json()["status"] == "ok"
-    assert res.json()["version"] == "1.0.0"
+    assert res.json()["version"] == "1.1.0"
 
     res_manifest = client.get("/manifest.json")
     assert res_manifest.status_code == 200
@@ -87,6 +87,10 @@ def test_upload_preview_download_and_print_flow(isolated_env):
     crop = res_auto.json()
     assert 0 < crop["width"] < 1
 
+    res_thumb = client.get(f"/api/jobs/{job_id}/pages/0/thumb")
+    assert res_thumb.status_code == 200
+    assert res_thumb.content.startswith(b"\x89PNG")
+
     res_prev = client.post(
         "/api/preview",
         json={"job_id": job_id, "page_uid": 0, "crop": crop, "rotation": 0},
@@ -128,3 +132,18 @@ def test_share_target_redirects_with_job(isolated_env):
     res_job = client.get(f"/api/jobs/{job_id}")
     assert res_job.status_code == 200
     assert len(res_job.json()["pages"]) == 1
+
+
+def test_discover_printers_endpoint(isolated_env):
+    client = TestClient(app)
+    fake = {
+        "printers": [
+            {"type": "zpl", "ip": "192.168.1.50", "port": 9100, "model": "ZD420", "dpi": 203, "label": "Zebra ZD420 (192.168.1.50:9100)"}
+        ],
+        "scanned_subnet": "192.168.1.0/24",
+        "cups_available": False,
+    }
+    with patch("app.main.discover_printers", return_value=fake):
+        res = client.get("/api/printers/discover")
+        assert res.status_code == 200
+        assert res.json()["printers"][0]["ip"] == "192.168.1.50"

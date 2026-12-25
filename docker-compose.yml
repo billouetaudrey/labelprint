@@ -5,6 +5,9 @@ services:
     restart: unless-stopped
     ports:
       - "8085:8000"
+    # Décommentez `network_mode: host` (et commentez `ports:` ci-dessus) si vous souhaitez
+    # que le bouton "Rechercher des imprimantes" scanne directement votre réseau local (LAN) :
+    # network_mode: host
     environment:
       - ZEBRA_IP=192.168.1.100
       - ZEBRA_PORT=9100

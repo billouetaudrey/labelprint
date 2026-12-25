@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import shutil
@@ -34,6 +35,7 @@ from app.pdf_processor import (
 )
 from app.printer import (
     PrinterConnectionError,
+    discover_printers,
     image_to_zpl,
     send_cups_pdf,
     send_zpl_tcp,
@@ -260,6 +262,14 @@ async def get_page_image(job_id: str, page_uid: int):
     return Response(content=png_bytes, media_type="image/png")
 
 
+@app.get("/api/jobs/{job_id}/pages/{page_uid}/thumb")
+async def get_page_thumb(job_id: str, page_uid: int):
+    """Return a lightweight PNG thumbnail for the bottom adjacent-pages strip."""
+    pdf_bytes, page_index = _load_job_page(job_id, page_uid)
+    png_bytes = render_page_preview(pdf_bytes, page_index, preview_dpi=55)
+    return Response(content=png_bytes, media_type="image/png")
+
+
 @app.get("/api/jobs/{job_id}/pages/{page_uid}/auto-crop")
 async def get_auto_crop(job_id: str, page_uid: int):
     """Detect and return the normalized bounding box of non-white content."""
@@ -373,6 +383,12 @@ async def delete_profile(profile_id: str):
     settings.custom_profiles = [p for p in settings.custom_profiles if p.id != profile_id]
     save_settings(settings)
     return settings
+
+
+@app.get("/api/printers/discover")
+async def discover_printers_endpoint():
+    """Scan local network (TCP 9100 + ZPL ~HI) and CUPS for available printers."""
+    return await asyncio.to_thread(discover_printers)
 
 
 @app.post("/api/settings/test-printer")
