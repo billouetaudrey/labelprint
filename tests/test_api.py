@@ -50,7 +50,7 @@ def test_health_and_manifest(isolated_env):
     res = client.get("/api/health")
     assert res.status_code == 200
     assert res.json()["status"] == "ok"
-    assert res.json()["version"] == "1.5.0"
+    assert res.json()["version"] == "1.6.0"
 
     res_manifest = client.get("/manifest.json")
     assert res_manifest.status_code == 200
@@ -76,14 +76,29 @@ def test_auth_protection_login_and_logout(isolated_env):
     )
     assert res_bad.status_code == 401
 
-    # Valid login sets HttpOnly cookie and redirects
+    # Valid login with remember=true sets persistent 30-day HttpOnly cookie
     res_ok = client.post(
         "/login",
-        data={"username": "admin", "password": "super-secret-pass", "next": "/"},
+        data={"username": "admin", "password": "super-secret-pass", "next": "/", "remember": "true"},
         follow_redirects=False,
     )
     assert res_ok.status_code == 303
     assert "labelprint_session" in res_ok.cookies
+    set_cookie = res_ok.headers.get("set-cookie", "")
+    assert "Max-Age=2592000" in set_cookie
+    assert "HttpOnly" in set_cookie
+
+    # Login without remember sets temporary session cookie (no Max-Age / Expires)
+    temp_client = TestClient(app)
+    res_temp = temp_client.post(
+        "/login",
+        data={"username": "admin", "password": "super-secret-pass", "next": "/"},
+        follow_redirects=False,
+    )
+    assert res_temp.status_code == 303
+    temp_cookie = res_temp.headers.get("set-cookie", "")
+    assert "Max-Age=" not in temp_cookie
+    assert "expires=" not in temp_cookie.lower()
 
     # Now API works
     assert client.get("/api/settings").status_code == 200

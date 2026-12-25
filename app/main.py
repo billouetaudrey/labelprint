@@ -252,6 +252,7 @@ async def login_submit(
     username: str = Form(default=""),
     password: str = Form(default=""),
     next: str = Form(default="/"),
+    remember: bool = Form(default=False),
 ):
     """Verify credentials and set an HttpOnly signed session cookie."""
     safe_next = sanitize_next_url(next)
@@ -287,7 +288,7 @@ async def login_submit(
     response.set_cookie(
         key=SESSION_COOKIE_NAME,
         value=token,
-        max_age=SESSION_MAX_AGE,
+        max_age=SESSION_MAX_AGE if remember else None,
         httponly=True,
         samesite="lax",
         secure=is_https_request(request),

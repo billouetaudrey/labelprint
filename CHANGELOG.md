@@ -2,6 +2,14 @@
 
 Toutes les modifications notables de **LabelPrint** sont documentées dans ce fichier.
 
+## [1.6.0] - 2026-12-25
+
+### Ajouté
+- **Option « Mémoriser ma session » sur `/login`** :
+  - Case à cocher tactile (cochée par défaut) juste au-dessus du bouton « Se connecter ».
+  - Si cochée (`remember=true`), le cookie de session persiste **30 jours** (`Max-Age=2592000`).
+  - Si décochée, un **cookie de session temporaire** (sans `Max-Age` ni `Expires`) est créé et supprimé automatiquement à la fermeture du navigateur/PWA.
+
 ## [1.5.0] - 2026-12-25
 
 ### Ajouté
