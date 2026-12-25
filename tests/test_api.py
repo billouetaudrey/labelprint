@@ -34,7 +34,7 @@ def test_health_and_manifest(isolated_env):
     res = client.get("/api/health")
     assert res.status_code == 200
     assert res.json()["status"] == "ok"
-    assert res.json()["version"] == "1.1.0"
+    assert res.json()["version"] == "1.2.0"
 
     res_manifest = client.get("/manifest.json")
     assert res_manifest.status_code == 200

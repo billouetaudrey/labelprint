@@ -26,7 +26,7 @@ html, body {
 }
 
 body {
-  padding-bottom: 92px;
+  padding-bottom: calc(112px + env(safe-area-inset-bottom));
 }
 
 .hidden {
@@ -148,7 +148,39 @@ body {
 }
 
 .drop-zone.compact {
-  padding: 12px 14px;
+  padding: 8px 12px;
+  border-style: solid;
+}
+
+.drop-zone.compact .drop-zone-content {
+  flex-wrap: nowrap;
+  gap: 10px;
+}
+
+.drop-zone.compact .drop-icon {
+  font-size: 1.2rem;
+}
+
+.drop-zone.compact .drop-text {
+  min-width: 0;
+}
+
+.drop-zone.compact .drop-text strong {
+  font-size: 0.88rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.drop-zone.compact .drop-text span {
+  display: none;
+}
+
+.drop-zone.compact #chooseFileBtn {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 0.82rem;
+  flex-shrink: 0;
 }
 
 .drop-zone-content {
@@ -280,12 +312,28 @@ body {
   gap: 8px;
 }
 
+.presets-scroll-wrap {
+  position: relative;
+}
+
+.presets-scroll-wrap::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 4px;
+  width: 34px;
+  pointer-events: none;
+  background: linear-gradient(to right, rgba(17, 24, 39, 0), var(--surface) 88%);
+}
+
 .presets-bar {
   display: flex;
   flex-wrap: nowrap;
   overflow-x: auto;
   gap: 8px;
-  padding-bottom: 4px;
+  padding: 2px 28px 6px 2px;
+  scrollbar-width: thin;
 }
 
 .custom-chips {
@@ -295,7 +343,7 @@ body {
 .chip {
   flex: 0 0 auto;
   min-height: 40px;
-  padding: 8px 12px;
+  padding: 8px 14px;
   border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--surface-2);
@@ -306,6 +354,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
 }
 
 .chip-carrier {
@@ -314,7 +363,10 @@ body {
 
 .chip.active {
   border-color: var(--primary);
-  background: rgba(59, 130, 246, 0.22);
+  background: rgba(59, 130, 246, 0.28);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.45);
 }
 
 .chip-del {
@@ -360,12 +412,13 @@ body {
   font-size: 0.9rem;
 }
 
-/* Cropper mobile-first touch styling: dark surround + 4 big round corner handles */
+/* Cropper mobile-first touch styling: inner padding + dark surround + 4 big round corner handles */
 .cropper-wrapper {
   width: 100%;
   height: 48vh;
-  min-height: 280px;
+  min-height: 290px;
   max-height: 560px;
+  padding: 20px;
   background: #060913;
   border-radius: 10px;
   overflow: hidden;
@@ -395,8 +448,8 @@ body {
 .cropper-point.point-ne,
 .cropper-point.point-sw,
 .cropper-point.point-se {
-  width: 24px !important;
-  height: 24px !important;
+  width: 26px !important;
+  height: 26px !important;
   border-radius: 50% !important;
   background-color: #3b82f6 !important;
   border: 3px solid #ffffff !important;
@@ -404,10 +457,20 @@ body {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
 }
 
-.cropper-point.point-nw { left: -12px !important; top: -12px !important; }
-.cropper-point.point-ne { right: -12px !important; top: -12px !important; }
-.cropper-point.point-sw { left: -12px !important; bottom: -12px !important; }
-.cropper-point.point-se { right: -12px !important; bottom: -12px !important; }
+.cropper-point.point-nw::after,
+.cropper-point.point-ne::after,
+.cropper-point.point-sw::after,
+.cropper-point.point-se::after {
+  content: "";
+  position: absolute;
+  inset: -11px;
+  border-radius: 50%;
+}
+
+.cropper-point.point-nw { left: -13px !important; top: -13px !important; }
+.cropper-point.point-ne { right: -13px !important; top: -13px !important; }
+.cropper-point.point-sw { left: -13px !important; bottom: -13px !important; }
+.cropper-point.point-se { right: -13px !important; bottom: -13px !important; }
 
 .cropper-point.point-n,
 .cropper-point.point-s,
@@ -482,8 +545,8 @@ input[type="range"] {
 
 .thermal-paper {
   position: relative;
-  width: 100%;
-  max-width: 300px;
+  width: min(290px, calc(44vh * 2 / 3));
+  max-height: 44vh;
   aspect-ratio: 2 / 3;
   background: #fff;
   border-radius: 6px;
@@ -497,6 +560,7 @@ input[type="range"] {
 .thermal-paper img {
   width: 100%;
   height: 100%;
+  max-height: 100%;
   object-fit: contain;
   image-rendering: pixelated;
 }

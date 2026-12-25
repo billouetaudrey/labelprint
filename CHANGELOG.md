@@ -2,6 +2,16 @@
 
 Toutes les modifications notables de **LabelPrint** sont documentées dans ce fichier.
 
+## [1.2.0] - 2026-12-25
+
+### Amélioré
+- **Ergonomie mobile de la zone de recadrage** :
+  - Ajout d'une marge interne (`padding: 20px`) autour de l'image PDF dans `.cropper-wrapper` pour que les 4 poignées rondes aux coins ne soient jamais coupées sur les bords.
+  - Élargissement de la zone tactile des poignées (`26×26 px` visibles avec zone cliquable étendue) pour une manipulation plus fluide au doigt.
+- **Zone d'import compacte** : une fois un PDF chargé, la carte d'import se replie en une barre fine sur une seule ligne affichant le nom du fichier / nombre de pages et un bouton « Changer PDF ».
+- **Aperçu 10×15 cm adapté au smartphone** : hauteur contrainte (`max-height: 44vh`, `object-fit: contain`) pour voir l'étiquette complète d'un coup d'œil sans scroller, et `padding-bottom` augmenté pour éviter tout chevauchement avec la barre d'action fixe.
+- **Barre « Tailles de rognage »** : état actif nettement marqué sur le cadre sélectionné et dégradé subtil sur le bord droit indiquant le défilement horizontal.
+
 ## [1.1.0] - 2026-12-25
 
 ### Ajouté

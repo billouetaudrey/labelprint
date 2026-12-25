@@ -50,8 +50,8 @@
       <div class="drop-zone-content">
         <div class="drop-icon">📄</div>
         <div class="drop-text">
-          <strong>Importer des étiquettes PDF</strong>
-          <span>Glissez-déposez ou touchez pour choisir (Mondial Relay, Colissimo, Vinted…)</span>
+          <strong id="dropTitle">Importer des étiquettes PDF</strong>
+          <span id="dropSubtitle">Glissez-déposez ou touchez pour choisir (Mondial Relay, Colissimo, Vinted…)</span>
         </div>
         <button id="chooseFileBtn" class="btn btn-secondary" type="button">Choisir PDF</button>
       </div>
@@ -85,16 +85,18 @@
         <!-- Barre Tailles de rognage (prédéfinis + transporteurs + personnalisés) -->
         <div class="crop-presets-section">
           <span class="label-inline">Tailles de rognage :</span>
-          <div class="presets-bar" id="presetsBar">
-            <button class="chip" data-preset="full" type="button">A4 complet</button>
-            <button class="chip" data-preset="top_half" type="button">Moitié haute</button>
-            <button class="chip" data-preset="bottom_half" type="button">Moitié basse</button>
-            <button class="chip" data-preset="top_left" type="button">Quart H-G</button>
-            <button class="chip chip-carrier" data-preset="colissimo" type="button">Colissimo</button>
-            <button class="chip chip-carrier" data-preset="mondial_relay" type="button">Mondial Relay</button>
-            <button class="chip chip-carrier" data-preset="vinted" type="button">Vinted</button>
-            <button class="chip chip-carrier" data-preset="chronopost" type="button">Chronopost</button>
-            <span id="customProfilesChips" class="custom-chips"></span>
+          <div class="presets-scroll-wrap">
+            <div class="presets-bar" id="presetsBar">
+              <button class="chip" data-preset="full" type="button">A4 complet</button>
+              <button class="chip" data-preset="top_half" type="button">Moitié haute</button>
+              <button class="chip" data-preset="bottom_half" type="button">Moitié basse</button>
+              <button class="chip" data-preset="top_left" type="button">Quart H-G</button>
+              <button class="chip chip-carrier" data-preset="colissimo" type="button">Colissimo</button>
+              <button class="chip chip-carrier" data-preset="mondial_relay" type="button">Mondial Relay</button>
+              <button class="chip chip-carrier" data-preset="vinted" type="button">Vinted</button>
+              <button class="chip chip-carrier" data-preset="chronopost" type="button">Chronopost</button>
+              <span id="customProfilesChips" class="custom-chips"></span>
+            </div>
           </div>
         </div>
 

@@ -29,6 +29,7 @@
 
   // DOM Elements
   const dropZone = document.getElementById("dropZone");
+  const dropTitle = document.getElementById("dropTitle");
   const fileInput = document.getElementById("fileInput");
   const chooseFileBtn = document.getElementById("chooseFileBtn");
   const pagesSection = document.getElementById("pagesSection");
@@ -98,6 +99,10 @@
     renderCustomProfileChips();
   }
 
+  function clearActivePreset() {
+    document.querySelectorAll("#presetsBar .chip").forEach((c) => c.classList.remove("active"));
+  }
+
   function renderCustomProfileChips() {
     customProfilesChips.innerHTML = "";
     (state.settings.custom_profiles || []).forEach((prof) => {
@@ -106,7 +111,9 @@
 
       const applyBtn = document.createElement("span");
       applyBtn.textContent = prof.name;
-      applyBtn.addEventListener("click", () => {
+      chip.addEventListener("click", () => {
+        clearActivePreset();
+        chip.classList.add("active");
         applyNormalizedCrop({ x: prof.x, y: prof.y, width: prof.width, height: prof.height });
         setRotation(prof.rotation || 0);
       });
@@ -237,6 +244,7 @@
         zoomable: true,
         movable: true,
         cropend() {
+          clearActivePreset();
           readCropFromCropper();
           schedulePreview();
         },
@@ -297,6 +305,14 @@
     state.jobId = meta.job_id;
     state.pages = meta.pages || [];
     dropZone.classList.add("compact");
+    if (state.pages.length > 0) {
+      const firstFile = state.pages[0].filename;
+      dropTitle.textContent =
+        state.pages.length === 1
+          ? firstFile
+          : `${firstFile} (${state.pages.length} pages)`;
+    }
+    chooseFileBtn.textContent = "Changer PDF";
     editorSection.classList.remove("hidden");
     actionBar.classList.remove("hidden");
     renderPagesStrip();
@@ -351,6 +367,7 @@
 
   // Prominent Auto-Detect button below cropper
   autoDetectBtn.addEventListener("click", () => {
+    clearActivePreset();
     runAutoCrop();
   });
 
@@ -360,6 +377,8 @@
     if (!btn) return;
     const key = btn.dataset.preset;
     if (PRESETS[key]) {
+      clearActivePreset();
+      btn.classList.add("active");
       const p = PRESETS[key];
       applyNormalizedCrop({ x: p.x, y: p.y, width: p.width, height: p.height });
       setRotation(p.rotation || 0);
