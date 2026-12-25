@@ -2,6 +2,11 @@
 
 Toutes les modifications notables de **LabelPrint** sont documentées dans ce fichier.
 
+## [1.9.1] - 2026-12-25
+
+### Modifié
+- Activation par défaut du montage `.:/app` dans `docker-compose.yml` pour permettre la mise à jour en un clic depuis l'interface web.
+
 ## [1.9.0] - 2026-12-25
 
 ### Ajouté
