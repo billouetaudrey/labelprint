@@ -30,7 +30,14 @@
           </div>
           <div>
             <span class="brand-name">LabelPrint</span>
-            <span class="version-badge">v{{ app_version }}</span>
+            <a
+              id="versionBadgeLink"
+              class="version-badge version-badge-link"
+              href="{{ github_repo_url }}"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Voir le dépôt GitHub"
+            >v{{ app_version }}</a>
           </div>
         </div>
         <div class="topbar-actions">

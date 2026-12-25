@@ -1,4 +1,4 @@
-const CACHE_NAME = "labelprint-v1.9.1";
+const CACHE_NAME = "labelprint-v1.9.2";
 const SHELL_ASSETS = [
   "/static/css/style.css",
   "/static/js/app.js",

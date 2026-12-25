@@ -2,6 +2,11 @@
 
 Toutes les modifications notables de **LabelPrint** sont documentées dans ce fichier.
 
+## [1.9.2] - 2026-12-26
+
+### Amélioré
+- **Badge de version cliquable** : le badge de version dans l'en-tête est désormais un lien `<a>` ouvrant le dépôt GitHub (ou la dernière release) dans un nouvel onglet (`target="_blank" rel="noopener noreferrer"`), avec retour visuel au survol/tap et URL injectée dynamiquement depuis le backend (`detect_github_repo`).
+
 ## [1.9.1] - 2026-12-25
 
 ### Modifié

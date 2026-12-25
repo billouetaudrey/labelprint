@@ -828,6 +828,10 @@
       if (!res.ok) throw new Error("Erreur lors de la vérification.");
       const data = await res.json();
       setUpdateBadge(Boolean(data.update_available));
+      const versionBadgeLink = document.getElementById("versionBadgeLink");
+      if (versionBadgeLink && data.release_url) {
+        versionBadgeLink.href = data.release_url;
+      }
       if (!silent) {
         renderUpdateStatus(data);
       }

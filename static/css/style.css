@@ -92,6 +92,20 @@ html, body {
   margin-left: 4px;
 }
 
+.version-badge-link {
+  display: inline-block;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.version-badge-link:hover,
+.version-badge-link:active {
+  color: #93c5fd;
+  border-color: var(--primary);
+  background: rgba(59, 130, 246, 0.16);
+}
+
 .file-meta {
   display: flex;
   align-items: center;

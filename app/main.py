@@ -56,7 +56,7 @@ from app.printer import (
     test_cups_printer,
     test_tcp_connection,
 )
-from app.updater import UpdateApplyError, apply_github_update, check_for_updates
+from app.updater import UpdateApplyError, apply_github_update, check_for_updates, detect_github_repo
 
 APP_DIR = Path(__file__).resolve().parent
 BASE_DIR = APP_DIR.parent
@@ -325,6 +325,7 @@ async def index(
             "shared_job_id": shared_id or shared or "",
             "share_error": share_error or "",
             "auth_enabled": is_auth_enabled(),
+            "github_repo_url": f"https://github.com/{detect_github_repo()}",
         },
     )
 
