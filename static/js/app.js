@@ -143,10 +143,11 @@
     formatDpiBadge.textContent = `${fmt.label} • ${s.dpi} DPI`;
     thermalPaper.style.aspectRatio = `${fmt.widthMm} / ${fmt.heightMm}`;
 
-    printerBadgeText.textContent =
-      s.print_method === "cups"
-        ? `CUPS: ${s.cups_printer}`
-        : `ZPL ${s.zebra_ip}:${s.zebra_port}`;
+    if (s.print_method === "cups") {
+      printerBadgeText.textContent = `CUPS: ${s.cups_printer}`;
+    } else {
+      printerBadgeText.innerHTML = `ZPL ${s.zebra_ip}<span class="printer-port">:${s.zebra_port}</span>`;
+    }
 
     thresholdSlider.value = state.threshold;
     thresholdVal.textContent = String(state.threshold);

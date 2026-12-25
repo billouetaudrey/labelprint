@@ -2,6 +2,11 @@
 
 Toutes les modifications notables de **LabelPrint** sont documentées dans ce fichier.
 
+## [1.8.1] - 2026-12-25
+
+### Corrigé
+- **En-tête mobile** : compaction du logo/titre sur petit écran (`<= 430px`), réduction du padding/police du badge d'état imprimante et masquage du port `:9100` sur très petit écran afin que l'adresse IP complète reste toujours lisible sans troncature.
+
 ## [1.8.0] - 2026-12-25
 
 ### Ajouté
